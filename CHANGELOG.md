@@ -2,6 +2,13 @@
 
 This changelog documents published GitHub releases using changes verified between consecutive published release tags.
 
+## 3.1.6 - 2026-12-01
+
+- Return cleanly from the dashboard navigation extension when navigation is unavailable in the current page context.
+- Updated the release metadata and removed the obsolete code-checker suppression from the exception handler.
+
+**Comparison:** [3.1.5...3.1.6](https://github.com/EduardoKrausME/moodle-local-kopere_dashboard/compare/3.1.5...3.1.6)
+
 ## 3.1.5 - 2026-11-24
 
 - Added a security reporting policy with coordinated vulnerability disclosure guidance.
