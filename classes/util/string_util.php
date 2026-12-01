@@ -114,17 +114,14 @@ class string_util {
      * @return array|mixed
      */
     public static function clear_all_params($param, $default, $type) {
-        $post = $_POST;
+        $submitted = data_submitted();
+        $post = $submitted ? (array)$submitted : [];
         if ($param == null) {
             return self::clear_params_array($post, $type);
         }
 
         if (!isset($post[$param])) {
             return $default;
-        }
-
-        if (is_string($post[$param])) {
-            return self::clear_params_array($param, $type);
         }
 
         return self::clear_params_array($post[$param], $type);
