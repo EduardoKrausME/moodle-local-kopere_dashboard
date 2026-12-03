@@ -25,14 +25,29 @@
 <div class="kopere_dashboard-card">
     {{#hasphoto}}
         <div class="mb-3">
-            <div>{{{fullname}}}</div>
-            <div>{{{email}}}</div>
-            <div>CPF: {{{cpf}}}</div>
-            <a href="{{{generateurl}}}" class="btn btn-primary mt-4" target="_blank">
-                {{{generatelabel}}}
-            </a>
+            <div>{{fullname}}</div>
+            <div>{{email}}</div>
+            <div>CPF: {{cpf}}</div>
+            {{#validationenabled}}
+                <form action="{{generateurl}}" method="post" target="_blank">
+                    <input type="hidden" name="userid" value="{{userid}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <button type="submit" class="btn btn-primary mt-4">{{generatelabel}}</button>
+                </form>
+            {{/validationenabled}}
+            {{^validationenabled}}
+                <p class="alert alert-info">{{#str}}studentcardvalidationdisabled, koperedashboard_attest{{/str}}</p>
+            {{/validationenabled}}
         </div>
     {{/hasphoto}}
+
+    <p class="mt-3">{{#str}}studentcardvalidationrenew, koperedashboard_attest{{/str}}</p>
+    <form action="{{revokeurl}}" method="post">
+        <input type="hidden" name="userid" value="{{userid}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="revoke" value="1">
+        <button type="submit" class="btn btn-outline-danger">{{#str}}studentcardvalidationrevoke, koperedashboard_attest{{/str}}</button>
+    </form>
 
     {{^hasphoto}}
         <div class="alert alert-danger" role="alert">

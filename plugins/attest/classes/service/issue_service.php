@@ -163,6 +163,7 @@ class issue_service {
              LEFT JOIN {koperedashboard_attest_tpl} tpl ON tpl.id = ai.tplid
              LEFT JOIN {course} c ON c.id = ai.courseid
                  WHERE ai.userid = :userid
+                   AND ai.tplid > 0
               ORDER BY ai.timecreated DESC, ai.id DESC";
 
         return $DB->get_records_sql($sql, ["userid" => $userid]);

@@ -30,6 +30,7 @@ use context_user;
 use core\output\notification;
 use dml_exception;
 use moodle_exception;
+use koperedashboard_attest\service\studentcard_token;
 use moodle_url;
 use stdClass;
 use TCPDF;
@@ -72,7 +73,7 @@ class studentcard_helper2 {
 
         return $DB->get_record(
             "user",
-            ["id" => $userid, "deleted" => 0],
+            ["id" => $userid, "deleted" => 0, "suspended" => 0],
             "id, firstname, lastname, email, picture, imagealt, idnumber, deleted, suspended, " .
             "firstnamephonetic, lastnamephonetic, middlename, alternatename",
             MUST_EXIST
@@ -89,6 +90,11 @@ class studentcard_helper2 {
      */
     public static function can_view_user_card(int $userid): bool {
         global $USER;
+
+        if (!isloggedin() || isguestuser() ||
+                !has_capability("koperedashboard/attest:view", context_system::instance())) {
+            return false;
+        }
 
         if ((int) $USER->id === $userid) {
             return true;
@@ -131,39 +137,22 @@ class studentcard_helper2 {
     }
 
     /**
-     * Creates the validator code as base64url of {"userid":NNN}.
-     *
+     * Issues an opaque, expiring validation code.
      * @param int $userid
      * @return string
      */
     public static function build_validation_code(int $userid): string {
-        $payload = json_encode(["userid" => $userid]);
-
-        return bin2hex($payload);
+        return studentcard_token::issue($userid);
     }
 
     /**
-     * Decodes the validator code.
-     *
+     * Resolves only securely issued, unexpired student card codes.
      * @param string $code
      * @return array|null
-     * @throws \moodle_exception
      */
     public static function decode_validation_code(string $code): ?array {
-        $decoded = @hex2bin($code);
-
-        if (!$decoded) {
-            throw new moodle_exception("invalidaccessparameter", "error");
-        }
-
-        $data = json_decode($decoded, true);
-        if (!is_array($data) || empty($data["userid"])) {
-            return null;
-        }
-
-        return [
-            "userid" => (int) $data["userid"],
-        ];
+        $issue = studentcard_token::resolve($code);
+        return $issue ? ["userid" => (int) $issue->userid] : null;
     }
 
     /**

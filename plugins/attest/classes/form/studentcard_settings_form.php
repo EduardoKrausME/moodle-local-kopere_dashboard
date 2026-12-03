@@ -43,6 +43,12 @@ class studentcard_settings_form extends moodleform {
      */
     public function definition(): void {
         $mform = $this->_form;
+        $mform->addElement(
+            "advcheckbox",
+            "studentcardpublicvalidation",
+            get_string("studentcardvalidationenabled", "koperedashboard_attest")
+        );
+        $mform->setType("studentcardpublicvalidation", PARAM_BOOL);
 
         $mform->addElement(
             "header",

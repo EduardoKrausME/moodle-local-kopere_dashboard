@@ -25,65 +25,72 @@
 namespace koperedashboard_attest;
 
 use core_user;
-use koperedashboard_attest\helper\studentcard_helper;
-use local_kopere_dashboard\audit\lgpd;
+use koperedashboard_attest\service\studentcard_token;
+use local_kopere_dashboard\api\subplugin_manager;
 use local_kopere_dashboard\util\userdate;
-use moodle_exception;
 
 /**
  * Public token validation provider for the attest subplugin.
  */
 class validation {
     /**
+     * Resolve the document before looking up any personal data.
+     *
+     * @param string $token Public validation token.
+     * @return \stdClass|null
+     */
+    public static function resolve_issue(string $token): ?\stdClass {
+        global $DB;
+
+        if (!subplugin_manager::is_plugin_enabled("attest")) {
+            return null;
+        }
+        if (str_starts_with($token, "sc_")) {
+            return studentcard_token::resolve($token);
+        }
+
+        // Existing attestation PDFs have a random, persisted 12-character token.
+        if (!preg_match("/\A[A-Za-z0-9]{12}\z/", $token)) {
+            return null;
+        }
+        $issue = $DB->get_record("koperedashboard_attest_issue", ["token" => $token]);
+        if (!$issue || (int) $issue->tplid <= 0 || !hash_equals($issue->token, $token) ||
+                $issue->validuntil <= time() || $issue->timecreated > time()) {
+            return null;
+        }
+
+        return $issue;
+    }
+
+    /**
      * Validate and render an attestation or student card token.
      *
      * @param string $token Public validation token.
-     * @return bool True when this plugin handled the token, otherwise false.
-     * @throws \coding_exception
-     * @throws \dml_exception
+     * @return bool True if a valid document was rendered.
      */
     public static function validate(string $token): bool {
         global $DB, $OUTPUT, $PAGE;
 
-        $issue = $DB->get_record("koperedashboard_attest_issue", ["token" => $token]);
-
-        if ($issue) {
-            $course = get_course($issue->courseid);
-            $user = core_user::get_user($issue->userid, "*", MUST_EXIST);
-        } else {
-            $studentcarddata = self::decode_studentcard_token($token);
-            if ($studentcarddata === null) {
-                return false;
-            }
-
-            $user = core_user::get_user($studentcarddata["userid"]);
-            if (!$user || !empty($user->deleted)) {
-                return false;
-            }
-
-            $courses = enrol_get_all_users_courses($user->id, true, "id, fullname");
-            $course = reset($courses);
-            if (!$course) {
-                return false;
-            }
-
-            $issue = (object) [
-                "timecreated" => time(),
-                "validuntil" => time() + (DAYSECS * 180),
-                "htmlsha1" => $token,
-            ];
+        $issue = self::resolve_issue($token);
+        if (!$issue) {
+            return false;
         }
 
-        $cpf = self::get_user_cpf((int) $user->id);
+        $user = core_user::get_user($issue->userid);
+        $course = $DB->get_record("course", ["id" => $issue->courseid], "id, fullname");
+        if (!$user || $user->deleted || $user->suspended || !$course || isguestuser($user->id)) {
+            return false;
+        }
 
         $PAGE->set_title(get_string("verify_title", "koperedashboard_attest"));
+        $PAGE->set_cacheable(false);
+        header("Referrer-Policy: no-referrer");
+        header("X-Robots-Tag: noindex, nofollow");
 
         echo $OUTPUT->header();
         echo $OUTPUT->render_from_template("koperedashboard_attest/verify", [
             "coursename" => format_string($course->fullname),
             "username" => fullname($user),
-            "useremail" => lgpd::mask_email($user->email),
-            "userecpf" => lgpd::mask_cpf($cpf),
             "created" => userdate::format($issue->timecreated),
             "validuntil" => userdate::format($issue->validuntil),
             "htmlsha1" => $issue->htmlsha1,
@@ -91,47 +98,5 @@ class validation {
         echo $OUTPUT->footer();
 
         return true;
-    }
-
-    /**
-     * Decode a student card token without blocking other validation providers.
-     *
-     * @param string $token Public validation token.
-     * @return array|null Decoded student card data or null when not recognised.
-     */
-    private static function decode_studentcard_token(string $token): ?array {
-        if (strlen($token) < 16 || strlen($token) % 2 !== 0 || !ctype_xdigit($token)) {
-            return null;
-        }
-
-        try {
-            return studentcard_helper::decode_validation_code($token);
-        } catch (moodle_exception) {
-            return null;
-        }
-    }
-
-    /**
-     * Return the CPF stored in the custom user profile field.
-     *
-     * @param int $userid User ID.
-     * @return string|null CPF value, when available.
-     * @throws \dml_exception
-     */
-    private static function get_user_cpf(int $userid): ?string {
-        global $DB;
-
-        $sql = "SELECT uid.data
-                  FROM {user_info_data} uid
-                  JOIN {user_info_field} uif ON uif.id = uid.fieldid
-                 WHERE uif.shortname = :shortname
-                   AND uid.userid = :userid";
-
-        $cpf = $DB->get_field_sql($sql, [
-            "shortname" => "cpf",
-            "userid" => $userid,
-        ]);
-
-        return $cpf === false ? null : (string) $cpf;
     }
 }

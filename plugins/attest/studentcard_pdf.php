@@ -27,6 +27,11 @@ use koperedashboard_attest\helper\studentcard_helper;
 require_once(__DIR__ . "/../../../../config.php");
 
 require_login();
+require_capability("koperedashboard/attest:view", context_system::instance());
+if (!data_submitted()) {
+    throw new moodle_exception("invalidaccess", "error");
+}
+require_sesskey();
 $context = context_system::instance();
 $PAGE->set_context($context);
 

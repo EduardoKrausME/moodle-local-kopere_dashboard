@@ -42,7 +42,8 @@ require_capability("koperedashboard/attest:view", $sys);
 if ($token) {
     $issue = $DB->get_record("koperedashboard_attest_issue", ["token" => $token], "*", MUST_EXIST);
 
-    if ($issue->userid != $USER->id && !has_capability("koperedashboard/attest:manage", $sys)) {
+    if ((int) $issue->tplid <= 0 || !hash_equals($issue->token, (string) $token) ||
+            ($issue->userid != $USER->id && !has_capability("koperedashboard/attest:manage", $sys))) {
         throw new moodle_exception("invalidaccess", "error");
     }
 

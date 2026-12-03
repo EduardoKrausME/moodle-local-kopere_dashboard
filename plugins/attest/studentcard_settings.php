@@ -50,6 +50,8 @@ $loadtemplate = static function(string $configname, string $filename): string {
 
 $form = new studentcard_settings_form($url);
 $form->set_data((object) [
+    "studentcardpublicvalidation" => get_config("koperedashboard_attest", "studentcardpublicvalidation") === false
+        ? 1 : (int) get_config("koperedashboard_attest", "studentcardpublicvalidation"),
     "studentcard_front_mustache" => $loadtemplate(
         "studentcard_front_mustache",
         "studentcard_front.mustache"
@@ -65,6 +67,7 @@ if ($form->is_cancelled()) {
 }
 
 if ($data = $form->get_data()) {
+    set_config("studentcardpublicvalidation", (int) $data->studentcardpublicvalidation, "koperedashboard_attest");
     set_config(
         "studentcard_front_mustache",
         $data->studentcard_front_mustache,

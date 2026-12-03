@@ -54,7 +54,7 @@ class home_kpi {
 
         $value = $DB->count_records_select(
             "koperedashboard_attest_issue",
-            "validuntil >= :now",
+            "tplid > 0 AND validuntil >= :now",
             ["now" => time()]
         );
 

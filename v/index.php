@@ -37,9 +37,15 @@ use local_kopere_dashboard\api\subplugin_manager;
 
 require_once(__DIR__ . "/../../../config.php");
 
-$token = required_param("t", PARAM_ALPHANUMEXT);
+$token = required_param("t", PARAM_RAW);
+if (!preg_match("/\A[A-Za-z0-9_-]{1,256}\z/", $token)) {
+    throw new moodle_exception("invalidaccess", "error");
+}
 
-$PAGE->set_url(new moodle_url("/local/kopere_dashboard/v/", ["t" => $token]));
+$PAGE->set_url(new moodle_url("/local/kopere_dashboard/v/"));
+$PAGE->set_cacheable(false);
+header("Referrer-Policy: no-referrer");
+header("X-Robots-Tag: noindex, nofollow");
 $PAGE->set_context(context_system::instance());
 
 foreach (array_keys(subplugin_manager::get_installed_subplugins()) as $pluginname) {
