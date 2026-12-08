@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/kopere_dashboard/plugins/contracts/db" VERSION="20260305" COMMENT="Contracts tables"
+<XMLDB PATH="local/kopere_dashboard/plugins/contracts/db" VERSION="20261207" COMMENT="Contracts tables"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:noNamespaceSchemaLocation="../../../../../lib/xmldb/xmldb.xsd">
     <TABLES>
@@ -21,7 +21,7 @@
                 <INDEX NAME="idx_active" UNIQUE="false" FIELDS="active"/>
             </INDEXES>
         </TABLE>
-        <TABLE NAME="koperedashboard_contract_courses" COMMENT="Contract to course mapping.">
+        <TABLE NAME="koperedashboard_contract_crs" COMMENT="Contract to course mapping.">
             <FIELDS>
                 <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
                 <FIELD NAME="contractid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -34,7 +34,7 @@
                 <INDEX NAME="idx_contract_course" UNIQUE="true" FIELDS="contractid,courseid"/>
             </INDEXES>
         </TABLE>
-        <TABLE NAME="koperedashboard_contract_accept" COMMENT="Contract acceptance signatures by user.">
+        <TABLE NAME="koperedashboard_contract_acc" COMMENT="Contract acceptance signatures by user.">
             <FIELDS>
                 <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
                 <FIELD NAME="contractid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>

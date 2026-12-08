@@ -160,12 +160,12 @@ if ($tableexists("enrol") && $tableexists("cohort")) {
 }
 
 // Contracts mapped to the course.
-if ($tableexists("koperedashboard_contract_courses") && $tableexists("koperedashboard_contracts")) {
+if ($tableexists("koperedashboard_contract_crs") && $tableexists("koperedashboard_contracts")) {
     $sql = "SELECT c.id, c.name, c.active,
                    (SELECT COUNT(1)
-                      FROM {koperedashboard_contract_accept} a
+                      FROM {koperedashboard_contract_acc} a
                      WHERE a.contractid = c.id AND a.courseid = :courseid1) AS acceptedcount
-              FROM {koperedashboard_contract_courses} cc
+              FROM {koperedashboard_contract_crs} cc
               JOIN {koperedashboard_contracts} c ON c.id = cc.contractid
              WHERE cc.courseid = :courseid2
           ORDER BY c.name ASC";

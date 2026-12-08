@@ -132,11 +132,11 @@ if (has_capability("koperedashboard/reportcard:view", $context)) {
 }
 
 $contractitems = [];
-if ($tableexists("koperedashboard_contract_accept")) {
+if ($tableexists("koperedashboard_contract_acc")) {
     $sql = "SELECT a.id, a.contractid, a.courseid, a.timeaccepted, a.readseconds,
                    c.name AS contractname,
                    cr.fullname AS coursename
-              FROM {koperedashboard_contract_accept} a
+              FROM {koperedashboard_contract_acc} a
               JOIN {koperedashboard_contracts} c ON c.id = a.contractid
               JOIN {course} cr ON cr.id = a.courseid
              WHERE a.userid = :userid

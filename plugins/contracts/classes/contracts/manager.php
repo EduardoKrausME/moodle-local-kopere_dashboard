@@ -120,7 +120,7 @@ class manager {
 
         $sql = "SELECT c.*
                   FROM {koperedashboard_contracts} c
-                  JOIN {koperedashboard_contract_courses} cc ON cc.contractid = c.id
+                  JOIN {koperedashboard_contract_crs} cc ON cc.contractid = c.id
                  WHERE cc.courseid = :courseid AND c.active = 1
               ORDER BY c.id ASC";
         return $DB->get_records_sql($sql, ["courseid" => $courseid]);
@@ -148,7 +148,7 @@ class manager {
             "userid" => $userid,
         ];
 
-        $accepted = $DB->record_exists("koperedashboard_contract_accept", $contractaccept);
+        $accepted = $DB->record_exists("koperedashboard_contract_acc", $contractaccept);
         if ($accepted) {
             self::mark_contract_as_accepted_in_session($contractid, $courseid);
         }
@@ -168,7 +168,7 @@ class manager {
     public static function get_acceptance_record(int $contractid, int $courseid, int $userid): ?stdClass {
         global $DB;
 
-        $record = $DB->get_record("koperedashboard_contract_accept", [
+        $record = $DB->get_record("koperedashboard_contract_acc", [
             "contractid" => $contractid,
             "courseid" => $courseid,
             "userid" => $userid,
@@ -191,7 +191,7 @@ class manager {
     public static function get_acceptance_by_id(int $acceptid): ?stdClass {
         global $DB;
 
-        return $DB->get_record("koperedashboard_contract_accept", ["id" => $acceptid]) ?: null;
+        return $DB->get_record("koperedashboard_contract_acc", ["id" => $acceptid]) ?: null;
     }
 
     /**
@@ -221,7 +221,7 @@ class manager {
             "useragent" => !empty($_SERVER["HTTP_USER_AGENT"]) ? $_SERVER["HTTP_USER_AGENT"] : null,
             "readseconds" => max(0, $readseconds),
         ];
-        $record->id = $DB->insert_record("koperedashboard_contract_accept", $record);
+        $record->id = $DB->insert_record("koperedashboard_contract_acc", $record);
 
         self::mark_contract_as_accepted_in_session($contractid, $courseid);
         pdf_service::store_signed_pdf((int) $record->id);
@@ -246,13 +246,13 @@ class manager {
             $data->timemodified = $now;
             $DB->update_record("koperedashboard_contracts", $data);
 
-            $DB->delete_records("koperedashboard_contract_courses", ["contractid" => $data->id]);
+            $DB->delete_records("koperedashboard_contract_crs", ["contractid" => $data->id]);
             foreach ($courseids as $courseid) {
                 $contractcourses = (object) [
                     "contractid" => $data->id,
                     "courseid" => $courseid,
                 ];
-                $DB->insert_record("koperedashboard_contract_courses", $contractcourses);
+                $DB->insert_record("koperedashboard_contract_crs", $contractcourses);
             }
 
             return $data->id;
@@ -267,7 +267,7 @@ class manager {
                 "contractid" => $id,
                 "courseid" => $courseid,
             ];
-            $DB->insert_record("koperedashboard_contract_courses", $contractcourses);
+            $DB->insert_record("koperedashboard_contract_crs", $contractcourses);
         }
 
         return $id;

@@ -102,7 +102,7 @@ class logger {
         manager::log(
             "koperedashboard_contracts",
             "accept",
-            "koperedashboard_contract_accept",
+            "koperedashboard_contract_acc",
             $contractid,
             "User accepted contract for course.",
             context_course::instance($courseid)->id,

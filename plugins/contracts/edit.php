@@ -47,7 +47,7 @@ $record = null;
 if ($id) {
     $record = $DB->get_record("koperedashboard_contracts", ["id" => $id], "*", MUST_EXIST);
 
-    $selected = $DB->get_records("koperedashboard_contract_courses", ["contractid" => $id], "", "courseid");
+    $selected = $DB->get_records("koperedashboard_contract_crs", ["contractid" => $id], "", "courseid");
     $courseids = [];
     foreach ($selected as $s) {
         $courseids[] = $s->courseid;

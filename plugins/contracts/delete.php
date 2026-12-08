@@ -34,8 +34,8 @@ require_capability("koperedashboard/contracts:manage", $context);
 
 require_sesskey();
 
-$DB->delete_records("koperedashboard_contract_courses", ["contractid" => $id]);
-$DB->delete_records("koperedashboard_contract_accept", ["contractid" => $id]);
+$DB->delete_records("koperedashboard_contract_crs", ["contractid" => $id]);
+$DB->delete_records("koperedashboard_contract_acc", ["contractid" => $id]);
 $DB->delete_records("koperedashboard_contracts", ["id" => $id]);
 
 logger::contract_deleted($id);

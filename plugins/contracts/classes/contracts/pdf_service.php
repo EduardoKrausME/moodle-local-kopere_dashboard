@@ -55,7 +55,7 @@ class pdf_service {
     public static function ensure_signed_pdf(int $acceptid): stored_file {
         global $DB;
 
-        $DB->get_record("koperedashboard_contract_accept", ["id" => $acceptid], "*", MUST_EXIST);
+        $DB->get_record("koperedashboard_contract_acc", ["id" => $acceptid], "*", MUST_EXIST);
         $fs = get_file_storage();
         $context = context_system::instance();
 
@@ -88,7 +88,7 @@ class pdf_service {
     public static function store_signed_pdf(int $acceptid): stored_file {
         global $DB;
 
-        $accept = $DB->get_record("koperedashboard_contract_accept", ["id" => $acceptid], "*", MUST_EXIST);
+        $accept = $DB->get_record("koperedashboard_contract_acc", ["id" => $acceptid], "*", MUST_EXIST);
         $contract = $DB->get_record("koperedashboard_contracts", ["id" => $accept->contractid], "*", MUST_EXIST);
         $course = get_course($accept->courseid);
         $user = core_user::get_user($accept->userid, "*", MUST_EXIST);

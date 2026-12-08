@@ -45,7 +45,7 @@ class profileupdate {
         global $DB;
 
         $sql = "SELECT a.id, a.contractid, a.courseid, a.timeaccepted, a.readseconds, c.name
-                  FROM {koperedashboard_contract_accept} a
+                  FROM {koperedashboard_contract_acc} a
                   JOIN {koperedashboard_contracts} c ON c.id = a.contractid
                  WHERE a.userid = :userid
               ORDER BY a.timeaccepted DESC";

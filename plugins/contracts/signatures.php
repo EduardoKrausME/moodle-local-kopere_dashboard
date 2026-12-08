@@ -47,7 +47,7 @@ $sql = "SELECT a.id, a.contractid, a.courseid, a.userid, a.timeaccepted, a.reads
                c.name AS contractname,
                cr.fullname AS coursename,
                u.firstname, u.lastname, u.email
-          FROM {koperedashboard_contract_accept} a
+          FROM {koperedashboard_contract_acc} a
           JOIN {koperedashboard_contracts} c ON c.id = a.contractid
           JOIN {course} cr ON cr.id = a.courseid
           JOIN {user} u ON u.id = a.userid

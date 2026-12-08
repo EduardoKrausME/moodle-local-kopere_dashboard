@@ -39,7 +39,7 @@ $PAGE->set_title(get_string("my_title", "koperedashboard_contracts"));
 $sql = "SELECT a.id, a.contractid, a.courseid, a.timeaccepted, a.readseconds,
                c.name AS contractname,
                cr.fullname AS coursename
-          FROM {koperedashboard_contract_accept} a
+          FROM {koperedashboard_contract_acc} a
           JOIN {koperedashboard_contracts} c ON c.id = a.contractid
           JOIN {course} cr ON cr.id = a.courseid
          WHERE a.userid = :userid
