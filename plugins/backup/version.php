@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die;
 $plugin->version = 2026071400;
 $plugin->release = "1.2.2";
 $plugin->component = "koperedashboard_backup";
-$plugin->requires = 2024042200;
+$plugin->requires = 2021041900;
 $plugin->maturity = MATURITY_STABLE;
 
 $plugin->dependencies = [
