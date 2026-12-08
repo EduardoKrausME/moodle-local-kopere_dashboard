@@ -45,13 +45,13 @@ class config {
     public static function get_key($key, $default = "") {
         try {
             $value = get_config("local_kopere_dashboard", $key);
-        } catch (dml_exception) {
+        } catch (dml_exception $exception) {
             return $default;
         }
 
         try {
             return optional_param($key, $value, PARAM_RAW);
-        } catch (coding_exception) {
+        } catch (coding_exception $exception) {
             return $default;
         }
     }

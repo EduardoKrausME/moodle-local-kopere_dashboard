@@ -232,7 +232,7 @@ class placeholders {
                         $data[$key] = $value;
                     }
                 }
-            } catch (Throwable) {
+            } catch (Throwable $exception) {
                 continue;
             }
         }

@@ -262,7 +262,7 @@ class student_dashboard {
                 if (!empty($category)) {
                     $result[$categoryid] = $category->get_formatted_name();
                 }
-            } catch (Throwable) {
+            } catch (Throwable $exception) {
                 continue;
             }
         }
