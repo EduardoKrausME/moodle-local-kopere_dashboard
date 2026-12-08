@@ -42,7 +42,7 @@ $PAGE->set_title(get_string("manage_title", "koperedashboard_attest"));
 
 $delete = optional_param("delete", 0, PARAM_INT);
 if ($delete && confirm_sesskey()) {
-    $DB->delete_records("koperedashboard_attest_tpl_course", ["tplid" => $delete]);
+    $DB->delete_records("koperedashboard_attest_tc", ["tplid" => $delete]);
     $DB->delete_records("koperedashboard_attest_tpl", ["id" => $delete]);
 
     logger::template_deleted($delete);

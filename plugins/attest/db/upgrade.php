@@ -56,5 +56,18 @@ function xmldb_koperedashboard_attest_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071601, "koperedashboard", "attest");
     }
 
+    if ($oldversion < 2026120700) {
+        global $DB;
+
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table("koperedashboard_attest_tpl_course");
+
+        if ($dbman->table_exists($table)) {
+            $dbman->rename_table($table, "koperedashboard_attest_tc");
+        }
+
+        upgrade_plugin_savepoint(true, 2026120700, "koperedashboard", "attest");
+    }
+
     return true;
 }

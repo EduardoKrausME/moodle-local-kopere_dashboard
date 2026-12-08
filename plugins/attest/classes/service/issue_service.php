@@ -77,7 +77,7 @@ class issue_service {
             return true;
         }
 
-        $istplcourse = $DB->record_exists("koperedashboard_attest_tpl_course", [
+        $istplcourse = $DB->record_exists("koperedashboard_attest_tc", [
             "tplid" => $tpl->id,
             "courseid" => $courseid,
         ]);

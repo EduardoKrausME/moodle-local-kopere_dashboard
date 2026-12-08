@@ -45,7 +45,7 @@ $selectedcourses = [];
 
 if ($id) {
     $tpl = $DB->get_record("koperedashboard_attest_tpl", ["id" => $id], "*", MUST_EXIST);
-    $map = $DB->get_records("koperedashboard_attest_tpl_course", ["tplid" => $id], "", "courseid");
+    $map = $DB->get_records("koperedashboard_attest_tc", ["tplid" => $id], "", "courseid");
     foreach ($map as $m) {
         $selectedcourses[$m->courseid] = $m->courseid;
     }
@@ -101,7 +101,7 @@ if ($data = $form->get_data()) {
         $tpl->timemodified = $now;
 
         $DB->update_record("koperedashboard_attest_tpl", $tpl);
-        $DB->delete_records("koperedashboard_attest_tpl_course", ["tplid" => $id]);
+        $DB->delete_records("koperedashboard_attest_tc", ["tplid" => $id]);
 
         if (!$tpl->allcourses) {
             foreach ($courseids as $cid) {
@@ -109,7 +109,7 @@ if ($data = $form->get_data()) {
                     "tplid" => $id,
                     "courseid" => $cid,
                 ];
-                $DB->insert_record("koperedashboard_attest_tpl_course", $data);
+                $DB->insert_record("koperedashboard_attest_tc", $data);
             }
         }
 
@@ -136,7 +136,7 @@ if ($data = $form->get_data()) {
                     "tplid" => $id,
                     "courseid" => $cid,
                 ];
-                $DB->insert_record("koperedashboard_attest_tpl_course", $data);
+                $DB->insert_record("koperedashboard_attest_tc", $data);
             }
         }
 
