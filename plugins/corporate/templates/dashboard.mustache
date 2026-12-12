@@ -1,0 +1,75 @@
+{{!
+    @template koperedashboard_corporate/dashboard
+    Example context (json):
+    {"hascompany":true,"companyname":"Example","companies":[],"metrics":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</h2>
+    <a href="{{{companiesurl}}}">{{#str}}companies, koperedashboard_corporate{{/str}}</a>
+    <form method="get" action="{{searchurl}}" class="my-3">
+        <label for="corporate-company-search">{{#str}}dashboard_companysearch, koperedashboard_corporate{{/str}}</label>
+        <input type="search" id="corporate-company-search" name="companyquery" value="{{companyquery}}" class="form-control">
+        <button type="submit" class="btn btn-secondary mt-2">{{#str}}search{{/str}}</button>
+    </form>
+    <nav aria-label="{{#str}}companies, koperedashboard_corporate{{/str}}">
+        <div class="d-flex flex-wrap gap-2">
+            {{#companies}}
+                <a class="btn {{#selected}}btn-primary{{/selected}}{{^selected}}btn-outline-secondary{{/selected}}"
+                    href="{{{url}}}" {{#selected}}aria-current="page"{{/selected}}>{{name}}</a>
+            {{/companies}}
+        </div>
+        {{^companies}}<p>{{#str}}dashboard_nocompanies, koperedashboard_corporate{{/str}}</p>{{/companies}}
+        {{{companypaging}}}
+    </nav>
+    {{^hascompany}}<p class="mt-3">{{#str}}dashboard_selectcompany, koperedashboard_corporate{{/str}}</p>{{/hascompany}}
+    {{#hascompany}}
+        <h3 class="mt-4">{{companyname}}</h3>
+        {{#inactivecompany}}<p class="alert alert-warning">{{#str}}dashboard_inactive, koperedashboard_corporate{{/str}}</p>{{/inactivecompany}}
+        <form method="get" action="{{searchurl}}" class="row g-2 my-3">
+            <input type="hidden" name="companyid" value="{{companyid}}">
+            <input type="hidden" name="companyquery" value="{{companyquery}}">
+            <div class="col-12 col-md-6">
+                <label for="corporate-dashboard-course">{{#str}}course{{/str}}</label>
+                <select id="corporate-dashboard-course" name="catalogid" class="form-select">
+                    <option value="0" {{#allcourses}}selected{{/allcourses}}>{{#str}}all{{/str}}</option>
+                    {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="corporate-dashboard-days">{{#str}}dashboard_horizon, koperedashboard_corporate{{/str}}</label>
+                <select id="corporate-dashboard-days" name="days" class="form-select">
+                    <option value="7" {{#days7}}selected{{/days7}}>7</option>
+                    <option value="30" {{#days30}}selected{{/days30}}>30</option>
+                    <option value="90" {{#days90}}selected{{/days90}}>90</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-secondary">{{#str}}search{{/str}}</button>
+            </div>
+        </form>
+        <p class="text-muted">{{#str}}dashboard_scope, koperedashboard_corporate{{/str}}</p>
+        {{> koperedashboard_corporate/dashboard_metrics}}
+        {{> koperedashboard_corporate/dashboard_alerts}}
+        {{#showranking}}
+            <h4 class="mt-4">{{#str}}dashboard_ranking, koperedashboard_corporate{{/str}}</h4>
+            {{#ranking}}
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between"><span>{{name}}</span><strong>{{count}}</strong></div>
+                    <div class="progress" aria-hidden="true"><div class="progress-bar" style="width: {{percent}}%"></div></div>
+                </div>
+            {{/ranking}}
+            {{^ranking}}<p>{{#str}}dashboard_noenrolments, koperedashboard_corporate{{/str}}</p>{{/ranking}}
+        {{/showranking}}
+        {{#showmovements}}
+            <h4 class="mt-4">{{#str}}dashboard_movements, koperedashboard_corporate{{/str}}</h4>
+            <ul class="list-group">
+                {{#movements}}<li class="list-group-item">{{action}} — {{course}} <small>{{date}}</small></li>{{/movements}}
+            </ul>
+            {{^movements}}<p>{{#str}}dashboard_nomovements, koperedashboard_corporate{{/str}}</p>{{/movements}}
+        {{/showmovements}}
+        <h4 class="mt-4">{{#str}}dashboard_shortcuts, koperedashboard_corporate{{/str}}</h4>
+        <div class="d-flex flex-wrap gap-2">
+            {{#shortcuts}}<a class="btn btn-outline-secondary" href="{{{url}}}">{{label}}</a>{{/shortcuts}}
+        </div>
+    {{/hascompany}}
+</section>

@@ -1,0 +1,25 @@
+{{!
+    @template koperedashboard_corporate/dashboard_metrics
+    Example context (json):
+    {"metrics":[{"label":"Members","value":10}]}
+}}
+<div class="row g-3">
+    {{#metrics}}
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="card h-100"><div class="card-body">
+                <h4 class="h6">{{label}}</h4><strong class="fs-3">{{value}}</strong>
+            </div></div>
+        </div>
+    {{/metrics}}
+</div>
+{{^metrics}}<p>{{#str}}dashboard_nopermissions, koperedashboard_corporate{{/str}}</p>{{/metrics}}
+{{#licences}}
+    <h4 class="mt-4">{{#str}}dashboard_utilization, koperedashboard_corporate{{/str}}</h4>
+    {{#hasfinite}}
+        <p>{{#str}}dashboard_finiteused, koperedashboard_corporate{{/str}}: {{finiteused}} / {{finitecapacity}} ({{percent}}%)</p>
+        <div class="progress" aria-hidden="true"><div class="progress-bar" style="width: {{percent}}%"></div></div>
+    {{/hasfinite}}
+    {{^hasfinite}}<p>{{#str}}dashboard_nofinite, koperedashboard_corporate{{/str}}</p>{{/hasfinite}}
+    <p>{{#str}}dashboard_unlimitedused, koperedashboard_corporate{{/str}}: {{unlimitedused}}</p>
+    <p>{{#str}}dashboard_unavailableused, koperedashboard_corporate{{/str}}: {{unavailableused}}</p>
+{{/licences}}

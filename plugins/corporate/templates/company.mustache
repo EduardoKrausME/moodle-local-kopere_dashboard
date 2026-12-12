@@ -30,6 +30,7 @@
     {{#canmanageenrolments}}
         <a class="btn btn-secondary" href="{{{enrolmentsurl}}}">{{#str}}corporateenrolments, koperedashboard_corporate{{/str}}</a>
     {{/canmanageenrolments}}
+    <a class="btn btn-secondary" href="{{{dashboardurl}}}">{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</a>
     {{#canedit}}<a class="btn btn-primary" href="{{{editurl}}}">{{#str}}editcompany, koperedashboard_corporate{{/str}}</a>{{/canedit}}
     {{#canstatus}}
         <form method="post" action="{{url}}" class="mt-3">

@@ -98,6 +98,11 @@ final class enrolment_service_test extends advanced_testcase {
         $service = new enrolment_service();
         $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
         $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["id" => $binding->instanceid], "*", MUST_EXIST);
+        $ownedrole = ["userid" => $userid, "roleid" => $mapping->roleid,
+            "contextid" => \context_course::instance($course->id)->id, "component" => "enrol_self",
+            "itemid" => $mapping->enrolid];
+        $this->assertTrue($DB->record_exists("role_assignments", $ownedrole));
         $service->confirm($service->plan($company, $catalog, $b, [$userid], "transfer"));
         $after = $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id], "*", MUST_EXIST);
         $this->assertEquals($binding->allocid, $after->allocid);
@@ -107,6 +112,13 @@ final class enrolment_service_test extends advanced_testcase {
         $this->assertEquals(ENROL_USER_SUSPENDED, $DB->get_field("user_enrolments", "status", ["id" => $binding->ueid]));
         $this->assertEquals(0, $DB->get_field("koperedashboard_corp_alloc", "status", ["id" => $binding->allocid]));
         $this->assertTrue(is_enrolled(\context_course::instance($course->id), $userid, "", true));
+        $this->assertFalse($DB->record_exists("role_assignments", $ownedrole));
+        $this->assertTrue($DB->record_exists("role_assignments", [
+            "userid" => $userid, "contextid" => $ownedrole["contextid"], "roleid" => $mapping->roleid,
+            "component" => "", "itemid" => 0,
+        ]));
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $this->assertTrue($DB->record_exists("role_assignments", $ownedrole));
     }
 
     /**

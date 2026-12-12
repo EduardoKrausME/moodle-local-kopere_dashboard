@@ -80,6 +80,10 @@ final class enrolment_erasure {
         if ($ue && (int)$ue->status === ENROL_USER_ACTIVE && ($plugin = enrol_get_plugin("self"))) {
             $plugin->update_user_enrol($instance, $binding->userid, ENROL_USER_SUSPENDED);
         }
+        if ($ue && $DB->record_exists("course", ["id" => $catalog->courseid])) {
+            role_unassign($mapping->roleid, $binding->userid, \context_course::instance($catalog->courseid)->id,
+                "enrol_self", $instance->id);
+        }
         $class = $DB->get_record("koperedashboard_corp_class",
             ["id" => $binding->classid, "companyid" => $binding->companyid, "catalogid" => $binding->catalogid]);
         if ($class && (new class_group())->consistency($class, (int)$catalog->courseid) === "ok"

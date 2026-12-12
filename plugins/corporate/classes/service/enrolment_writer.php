@@ -62,6 +62,8 @@ final class enrolment_writer {
         if ($operation === "suspend") {
             $groups->remove($source, $binding);
             $plugin->update_user_enrol($instance, $userid, ENROL_USER_SUSPENDED);
+            role_unassign($mapping->roleid, $userid, \context_course::instance($courseid)->id,
+                "enrol_self", $instance->id);
             $allocations->change($binding, false);
             $binding->status = 0;
         } else if ($operation === "repair") {
@@ -99,6 +101,10 @@ final class enrolment_writer {
                 }
             } else {
                 throw new moodle_exception("invalidfield", "koperedashboard_corporate");
+            }
+            if ($operation === "resume" || ($operation === "allocate" && !$binding->status)) {
+                role_assign($mapping->roleid, $userid, \context_course::instance($courseid)->id,
+                    "enrol_self", $instance->id);
             }
             $binding->classid = $target->id;
             $binding->status = 1;

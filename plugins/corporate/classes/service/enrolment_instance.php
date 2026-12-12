@@ -135,7 +135,7 @@ final class enrolment_instance {
         if (!$record || (int)$record->status !== $status || (int)$record->timestart !== 0 || (int)$record->timeend !== 0) {
             throw new moodle_exception("corporateenrolconflict", "koperedashboard_corporate");
         }
-        if (!$DB->record_exists("role_assignments", [
+        if ($binding->status && !$DB->record_exists("role_assignments", [
             "userid" => $binding->userid, "contextid" => context_course::instance($instance->courseid)->id,
             "roleid" => $mapping->roleid, "component" => "enrol_self", "itemid" => $instance->id,
         ])) {

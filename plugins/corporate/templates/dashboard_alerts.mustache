@@ -1,0 +1,19 @@
+{{!
+    @template koperedashboard_corporate/dashboard_alerts
+    Example context (json):
+    {"showchecks":true,"checked":10,"checktotal":12,"conflicts":2}
+}}
+{{#licences}}
+    <h4 class="mt-4">{{#str}}dashboard_licencealerts, koperedashboard_corporate{{/str}}</h4>
+    <dl class="row">
+        <dt class="col-sm-8">{{#str}}dashboard_expiring, koperedashboard_corporate{{/str}}</dt><dd class="col-sm-4">{{expiring}}</dd>
+        <dt class="col-sm-8">{{#str}}dashboard_unavailable, koperedashboard_corporate{{/str}}</dt><dd class="col-sm-4">{{unavailable}}</dd>
+        <dt class="col-sm-8">{{#str}}dashboard_invalid, koperedashboard_corporate{{/str}}</dt><dd class="col-sm-4">{{invalid}}</dd>
+    </dl>
+{{/licences}}
+{{#showchecks}}
+    <h4 class="mt-4">{{#str}}dashboard_consistency, koperedashboard_corporate{{/str}}</h4>
+    <p>{{#str}}dashboard_checked, koperedashboard_corporate{{/str}}: {{checked}} / {{checktotal}}</p>
+    <p>{{#str}}dashboard_conflicts, koperedashboard_corporate{{/str}}: {{conflicts}}</p>
+    <p class="text-muted">{{#str}}dashboard_sample, koperedashboard_corporate{{/str}}</p>
+{{/showchecks}}

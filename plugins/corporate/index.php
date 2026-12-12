@@ -33,6 +33,5 @@ if (!$access->can_view()) {
 $id = optional_param("companyid", 0, PARAM_INT);
 if ($id) {
     $access->require_access($id);
-    redirect(new moodle_url("/local/kopere_dashboard/plugins/corporate/company.php", ["id" => $id]));
 }
-redirect(new moodle_url("/local/kopere_dashboard/plugins/corporate/companies.php"));
+redirect(new moodle_url("/local/kopere_dashboard/plugins/corporate/dashboard.php", ["companyid" => $id]));
