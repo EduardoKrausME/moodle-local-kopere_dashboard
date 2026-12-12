@@ -104,6 +104,9 @@ final class license_service {
         $record = (object)$terms;
         if ($id) {
             $before = $repository->get($companyid, $id);
+            if ($DB->record_exists("koperedashboard_corp_order", ["licenseid" => $id])) {
+                throw new moodle_exception("commercial_lotlocked", "koperedashboard_corporate");
+            }
             if ((int)$before->catalogid !== $catalogid || (int)$before->revision !== $revision) {
                 throw new moodle_exception("licenseconflict", "koperedashboard_corporate");
             }

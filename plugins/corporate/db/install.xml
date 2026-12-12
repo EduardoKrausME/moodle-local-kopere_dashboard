@@ -341,7 +341,7 @@
                 <INDEX NAME="companystatus" UNIQUE="false" FIELDS="companyid,status"/>
             </INDEXES>
         </TABLE>
-        <TABLE NAME="koperedashboard_corp_order" COMMENT="Non-payable corporate purchase requests and immutable commercial terms.">
+        <TABLE NAME="koperedashboard_corp_order" COMMENT="Corporate commercial orders and immutable terms.">
             <FIELDS>
                 <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
                 <FIELD NAME="companyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -359,6 +359,8 @@
                 <FIELD NAME="status" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
                 <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
                 <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="licenseid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="lastcheck" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
             </FIELDS>
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -366,11 +368,14 @@
                 <KEY NAME="catalogfk" TYPE="foreign" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
                 <KEY NAME="offerfk" TYPE="foreign" FIELDS="offerid" REFTABLE="koperedashboard_corp_offer" REFFIELDS="id"/>
                 <KEY NAME="userfk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+                <KEY NAME="licensefk" TYPE="foreign" FIELDS="licenseid" REFTABLE="koperedashboard_corp_license" REFFIELDS="id"/>
             </KEYS>
             <INDEXES>
                 <INDEX NAME="requestuniq" UNIQUE="true" FIELDS="requestkey"/>
                 <INDEX NAME="companystatus" UNIQUE="false" FIELDS="companyid,status"/>
                 <INDEX NAME="companyuser" UNIQUE="false" FIELDS="companyid,userid"/>
+                <INDEX NAME="licenseuniq" UNIQUE="true" FIELDS="licenseid"/>
+                <INDEX NAME="reconcileidx" UNIQUE="false" FIELDS="status,lastcheck"/>
             </INDEXES>
         </TABLE>
     </TABLES>

@@ -25,6 +25,7 @@
 use koperedashboard_corporate\commercial\access;
 use koperedashboard_corporate\commercial\kopere_pay_provider;
 use koperedashboard_corporate\commercial\money;
+use koperedashboard_corporate\commercial\order_state;
 use koperedashboard_corporate\repository\commercial_repository;
 use koperedashboard_corporate\repository\company_repository;
 use local_kopere_dashboard\output\layout;
@@ -46,7 +47,8 @@ if (!$access->can_open($id)) {
 if ($kind === "") {
     $kind = $manage || $buy ? "offers" : "orders";
 }
-if (!in_array($kind, ["offers", "orders"], true) || \core_text::strlen($query) > 100 || !in_array($status, [-1, 0, 1], true)) {
+if (!in_array($kind, ["offers", "orders"], true) || \core_text::strlen($query) > 100
+        || !in_array($status, $kind === "orders" ? range(-1, 7) : [-1, 0, 1], true)) {
     throw new moodle_exception("commercial_invalid", "koperedashboard_corporate");
 }
 $context = context_system::instance();
@@ -70,8 +72,8 @@ $data = [
     "searchurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/commerce.php"),
     "paging" => $OUTPUT->paging_bar($result["total"], $page, 25, $url),
 ];
-foreach ([-1 => "all", 0 => $kind === "orders" ? "commercial_blocked" : "commercial_inactive",
-        1 => $kind === "orders" ? "commercial_cancelled" : "commercial_active"] as $value => $label) {
+$states = $kind === "orders" ? order_state::labels() : [0 => "commercial_inactive", 1 => "commercial_active"];
+foreach ([-1 => "all"] + $states as $value => $label) {
     $data["statuses"][] = ["value" => $value, "selected" => $status === $value,
         "label" => $value < 0 ? get_string($label) : get_string($label, $component)];
 }
@@ -79,7 +81,7 @@ foreach ($result["rows"] as $record) {
     $row = ["course" => format_string($record->fullname, true, ["context" => $context])];
     if ($kind === "orders") {
         $row += ["quantity" => $record->quantity, "amount" => $record->currency . " " . money::decimal((int)$record->totalminor),
-            "state" => get_string((int)$record->status === 0 ? "commercial_blocked" : "commercial_cancelled", $component),
+            "state" => get_string(order_state::labels()[(int)$record->status] ?? "commercial_review", $component),
             "detailurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/commercial_order.php",
                 ["id" => $id, "orderid" => $record->id])];
     } else {

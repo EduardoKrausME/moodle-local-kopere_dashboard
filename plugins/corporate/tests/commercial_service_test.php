@@ -194,13 +194,13 @@ final class commercial_service_test extends advanced_testcase {
     }
 
     /**
-     * Optional provider never reports checkout ready.
+     * Optional provider reports a known compatibility state.
      */
-    public function test_provider_blocks_checkout(): void {
+    public function test_provider_compatibility_state(): void {
         $this->resetAfterTest();
         $provider = new kopere_pay_provider();
         $this->assertContains($provider->status(),
-            ["commercial_provider_missing", "commercial_provider_unknown", "commercial_provider_incompatible"]);
+            ["commercial_provider_missing", "commercial_provider_incompatible", "commercial_provider_disabled", "commercial_provider_ready"]);
     }
 
     /**

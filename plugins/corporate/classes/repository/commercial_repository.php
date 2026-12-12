@@ -85,7 +85,8 @@ final class commercial_repository {
     public function page(int $companyid, string $kind, string $query, int $status, int $offset): array {
         global $DB, $USER;
         $access = new access();
-        if (!in_array($kind, ["offers", "orders"], true) || !in_array($status, [-1, 0, 1], true)) {
+        if (!in_array($kind, ["offers", "orders"], true)
+                || !in_array($status, $kind === "orders" ? range(-1, 7) : [-1, 0, 1], true)) {
             throw new moodle_exception("commercial_invalid", "koperedashboard_corporate");
         }
         $orders = $kind === "orders";

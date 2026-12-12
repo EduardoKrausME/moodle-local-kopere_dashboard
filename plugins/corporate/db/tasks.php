@@ -43,4 +43,13 @@ $tasks = [
         "month" => "*",
         "dayofweek" => "*",
     ],
+    [
+        "classname" => "\\koperedashboard_corporate\\task\\reconcile_commercial",
+        "blocking" => 0,
+        "minute" => "*/10",
+        "hour" => "*",
+        "day" => "*",
+        "month" => "*",
+        "dayofweek" => "*",
+    ],
 ];

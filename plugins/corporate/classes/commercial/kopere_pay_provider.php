@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Read-only Kopere Pay compatibility detection.
+ * Optional versioned Kopere Pay commercial integration.
  *
  * @package    koperedashboard_corporate
  * @copyright  2026 Eduardo Kraus {@link https://eduardokraus.com}
@@ -24,25 +24,56 @@
 
 namespace koperedashboard_corporate\commercial;
 
+use local_kopere_pay\commercial\order_api;
+
 /**
- * Kopere Pay 8.2.0 has course/cohort checkout, not a corporate order settlement API.
- * Never call its enrolment checkout, callbacks, administrative status mutators or gateway clients.
+ * Detect the actual installed server-side API; no direct provider database access.
  */
 final class kopere_pay_provider implements provider {
     /**
-     * Detect the installed plugin and known offering API; checkout remains blocked.
+     * Whether this exact API contract is supported, even if new checkout is disabled.
+     *
+     * @return bool
+     */
+    public function compatible(): bool {
+        return (int)get_config("local_kopere_pay", "version") >= 2026121200
+            && class_exists(order_api::class) && defined(order_api::class . "::VERSION") && order_api::VERSION === 1;
+    }
+
+    /**
+     * Show current provider availability.
      *
      * @return string
      */
     public function status(): string {
-        $version = get_config("local_kopere_pay", "version");
-        if (!$version || !\core_component::get_plugin_directory("local", "kopere_pay")) {
+        if (!get_config("local_kopere_pay", "version")) {
             return "commercial_provider_missing";
         }
-        if ((int)$version !== 2026110300
-                || !is_callable(["\\local_kopere_pay\\mcp\\offering_service", "get"])) {
-            return "commercial_provider_unknown";
+        if (!$this->compatible()) {
+            return "commercial_provider_incompatible";
         }
-        return "commercial_provider_incompatible";
+        return order_api::available() ? "commercial_provider_ready" : "commercial_provider_disabled";
+    }
+
+    /**
+     * Authorize initiation separately from read-only reconciliation.
+     *
+     * @return bool
+     */
+    public function checkout_allowed(): bool {
+        return $this->compatible() && order_api::available()
+            && has_capability("local/kopere_pay:checkoutcommercial", \context_system::instance());
+    }
+
+    /**
+     * Obtain the real versioned server API.
+     *
+     * @return order_api
+     */
+    public function api(): order_api {
+        if (!$this->compatible()) {
+            throw new \moodle_exception("commercial_provider_incompatible", "koperedashboard_corporate");
+        }
+        return new order_api();
     }
 }

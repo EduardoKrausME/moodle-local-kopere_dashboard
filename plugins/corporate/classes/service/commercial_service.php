@@ -133,16 +133,18 @@ final class commercial_service {
             }
             $total = money::total((int)$offer->unitminor, $quantity);
             // Avoid accumulating multiple identical open purchase requests, even across browser tabs.
-            $same = $DB->get_records("koperedashboard_corp_order", [
-                "companyid" => $companyid, "catalogid" => $catalogid, "userid" => $USER->id,
-                "offerrevision" => $revision, "quantity" => $quantity, "status" => self::BLOCKED,
-            ], "id ASC", "id", 0, 1);
+            $same = $DB->record_exists_select("koperedashboard_corp_order",
+                "companyid = :companyid AND catalogid = :catalogid AND userid = :userid
+                    AND offerrevision = :revision AND quantity = :quantity AND status IN (0, 2, 5, 7)",
+                ["companyid" => $companyid, "catalogid" => $catalogid, "userid" => $USER->id,
+                    "revision" => $revision, "quantity" => $quantity]);
             if ($same) {
                 // Reject rather than map a different idempotency key to an existing row.
                 throw new moodle_exception("commercial_duplicate", "koperedashboard_corporate");
             }
-            if ($DB->count_records("koperedashboard_corp_order",
-                    ["companyid" => $companyid, "userid" => $USER->id, "status" => self::BLOCKED]) >= 50) {
+            if ($DB->count_records_select("koperedashboard_corp_order",
+                    "companyid = :companyid AND userid = :userid AND status IN (0, 2, 5, 7)",
+                    ["companyid" => $companyid, "userid" => $USER->id]) >= 50) {
                 throw new moodle_exception("commercial_limit", "koperedashboard_corporate");
             }
             $id = (int)$DB->insert_record("koperedashboard_corp_order", (object)[

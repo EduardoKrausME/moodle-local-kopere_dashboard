@@ -124,6 +124,8 @@ final class provider implements
             "companyid" => "privacy:metadata:companyid",
             "catalogid" => "privacy:metadata:catalogid",
             "offerid" => "privacy:metadata:commercialterms",
+            "licenseid" => "privacy:metadata:commercialterms",
+            "lastcheck" => "privacy:metadata:timemodified",
             "userid" => "privacy:metadata:userid",
             "requestkey" => "privacy:metadata:commercialkey",
             "offerrevision" => "privacy:metadata:commercialterms",
@@ -248,7 +250,8 @@ final class provider implements
         (new \koperedashboard_corporate\service\member_service())->locked(static function() use ($DB) {
             enrolment_erasure::erase(null);
             $DB->delete_records("koperedashboard_corp_notice");
-            $DB->delete_records("koperedashboard_corp_order");
+            $DB->delete_records_select("koperedashboard_corp_order", "status IN (0, 1) AND licenseid IS NULL AND lastcheck = 0");
+            $DB->set_field_select("koperedashboard_corp_order", "userid", null, "userid IS NOT NULL");
             $DB->delete_records("koperedashboard_corp_notify");
             $DB->delete_records("koperedashboard_corp_invite");
             $DB->delete_records("koperedashboard_corp_grant");
@@ -281,7 +284,10 @@ final class provider implements
         (new \koperedashboard_corporate\service\member_service())->locked(static function() use ($DB, $userids) {
             enrolment_erasure::erase($userids);
             $DB->delete_records_list("koperedashboard_corp_notice", "userid", $userids);
-            $DB->delete_records_list("koperedashboard_corp_order", "userid", $userids);
+            [$buyersql, $buyerparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, "buyer");
+            $DB->delete_records_select("koperedashboard_corp_order",
+                "userid " . $buyersql . " AND status IN (0, 1) AND licenseid IS NULL AND lastcheck = 0", $buyerparams);
+            $DB->set_field_select("koperedashboard_corp_order", "userid", null, "userid " . $buyersql, $buyerparams);
             [$ownersql, $ownerparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, "owner");
             $DB->set_field_select("koperedashboard_corp_notify", "enabled", 0, "ownerid " . $ownersql, $ownerparams);
             $DB->set_field_select("koperedashboard_corp_notify", "cursorid", 0, "ownerid " . $ownersql, $ownerparams);

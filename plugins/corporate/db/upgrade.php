@@ -349,5 +349,26 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
 
         upgrade_plugin_savepoint(true, 2026121112, "koperedashboard", "corporate");
     }
+    if ($oldversion < 2026121213) {
+        $table = new xmldb_table("koperedashboard_corp_order");
+        $field = new xmldb_field("licenseid", XMLDB_TYPE_INTEGER, "10", null, null, null, null, "timemodified");
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $field = new xmldb_field("lastcheck", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0", "licenseid");
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // The unique index also provides the physical lookup for the XMLDB foreign key.
+        $index = new xmldb_index("licenseuniq", XMLDB_INDEX_UNIQUE, ["licenseid"]);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        $index = new xmldb_index("reconcileidx", XMLDB_INDEX_NOTUNIQUE, ["status", "lastcheck"]);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026121213, "koperedashboard", "corporate");
+    }
     return true;
 }
