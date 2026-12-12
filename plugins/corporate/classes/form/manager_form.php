@@ -26,6 +26,8 @@ namespace koperedashboard_corporate\form;
 
 use koperedashboard_corporate\service\manager_service;
 
+defined('MOODLE_INTERNAL') || die;
+
 global $CFG;
 require_once($CFG->libdir . "/formslib.php");
 
@@ -62,7 +64,7 @@ final class manager_form extends \moodleform {
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        if (empty($data["view"]) && (!empty($data["managecompanies"]) || !empty($data["managemanagers"]))) {
+        if (empty($data["view"]) && (!empty($data["managecompanies"]) || !empty($data["managemanagers"]) || !empty($data["manageusers"]))) {
             $errors["view"] = get_string("managerrequiresview", "koperedashboard_corporate");
         }
         return $errors;

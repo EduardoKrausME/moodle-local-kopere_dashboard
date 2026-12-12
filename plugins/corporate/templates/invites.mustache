@@ -1,0 +1,23 @@
+{{!
+    @template koperedashboard_corporate/invites
+    Example context (json):
+    {"rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}invites, koperedashboard_corporate{{/str}}</h2>
+    <a href="{{{listurl}}}">{{#str}}members, koperedashboard_corporate{{/str}}</a>
+    {{#rows}}
+        <div class="border-bottom py-2">{{name}} — {{status}} — {{expires}}
+            {{#pending}}
+                <form method="post" action="{{url}}" class="d-inline-block">
+                    <input type="hidden" name="id" value="{{id}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="inviteid" value="{{inviteid}}">
+                    <button class="btn btn-secondary btn-sm" type="submit">{{#str}}revokeinvite, koperedashboard_corporate{{/str}}</button>
+                </form>
+            {{/pending}}
+        </div>
+    {{/rows}}
+    {{^rows}}<p>{{#str}}noinvites, koperedashboard_corporate{{/str}}</p>{{/rows}}
+    {{{paging}}}
+</section>

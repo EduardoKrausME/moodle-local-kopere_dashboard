@@ -1,0 +1,14 @@
+{{!
+    @template koperedashboard_corporate/invite_accept
+    Example context (json):
+    {}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}acceptinvite, koperedashboard_corporate{{/str}}</h2>
+    <form method="post" action="{{url}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <label for="invitetoken">{{#str}}invitetoken, koperedashboard_corporate{{/str}}</label>
+        <input type="password" name="token" id="invitetoken" maxlength="64" required autocomplete="off" class="form-control">
+        <button class="btn btn-primary mt-2" type="submit">{{#str}}acceptinvite, koperedashboard_corporate{{/str}}</button>
+    </form>
+</section>

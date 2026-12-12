@@ -41,5 +41,28 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026121101, "koperedashboard", "corporate");
     }
+
+    if ($oldversion < 2026121103) {
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table("koperedashboard_corp_invite");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("tokenhash", XMLDB_TYPE_CHAR, "64", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("status", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timeexpires", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
+        $table->add_key("userfk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_index("tokenuniq", XMLDB_INDEX_UNIQUE, ["tokenhash"]);
+        $table->add_index("companystatus", XMLDB_INDEX_NOTUNIQUE, ["companyid", "status"]);
+        $table->add_index("userstatus", XMLDB_INDEX_NOTUNIQUE, ["userid", "status"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121103, "koperedashboard", "corporate");
+    }
     return true;
 }

@@ -1,0 +1,20 @@
+{{!
+    @template koperedashboard_corporate/member_import
+    Example context (json):
+    {"form":"","rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}importmembers, koperedashboard_corporate{{/str}}</h2>
+    <p>{{#str}}csvhint, koperedashboard_corporate{{/str}}</p>
+    {{{form}}}
+    {{#rows}}<p>{{username}} — {{email}} — {{action}}</p>{{/rows}}
+    {{#canconfirm}}
+        <form method="post" action="{{url}}">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="nonce" value="{{nonce}}">
+            <input type="hidden" name="confirmimport" value="1">
+            <button class="btn btn-primary" type="submit">{{#str}}confirmimport, koperedashboard_corporate{{/str}}</button>
+        </form>
+    {{/canconfirm}}
+</section>

@@ -72,6 +72,15 @@ final class provider implements
             "city" => "privacy:metadata:contactdata",
             "postcode" => "privacy:metadata:contactdata",
         ], "privacy:metadata:company");
+        $collection->add_database_table("koperedashboard_corp_invite", [
+            "companyid" => "privacy:metadata:companyid",
+            "userid" => "privacy:metadata:userid",
+            "tokenhash" => "privacy:metadata:tokenhash",
+            "status" => "privacy:metadata:status",
+            "timecreated" => "privacy:metadata:timecreated",
+            "timeexpires" => "privacy:metadata:timeexpires",
+            "timemodified" => "privacy:metadata:timemodified",
+        ], "privacy:metadata:invite");
         $collection->add_subsystem_link("core_customfield", [], "privacy:metadata:customfield");
         return $collection;
     }
@@ -87,7 +96,8 @@ final class provider implements
         $list = new contextlist();
         if ($DB->record_exists("koperedashboard_corp_member", ["userid" => $userid])
                 || $DB->record_exists("koperedashboard_corp_grant", ["userid" => $userid])
-                || $DB->record_exists("koperedashboard_corp_company", ["contactuserid" => $userid])) {
+                || $DB->record_exists("koperedashboard_corp_company", ["contactuserid" => $userid])
+                || $DB->record_exists("koperedashboard_corp_invite", ["userid" => $userid])) {
             $list->add_system_context();
         }
         return $list;
@@ -104,6 +114,7 @@ final class provider implements
         }
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_member}", []);
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_grant}", []);
+        $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_invite}", []);
         $userlist->add_from_sql("contactuserid",
             "SELECT DISTINCT contactuserid FROM {koperedashboard_corp_company} WHERE contactuserid IS NOT NULL", []);
     }
@@ -127,6 +138,8 @@ final class provider implements
         writer::with_context($context)->export_data(
             [get_string("pluginname", "koperedashboard_corporate")],
             (object)["memberships" => array_values($members), "grants" => array_values($grants),
+                "invitations" => array_values($DB->get_records("koperedashboard_corp_invite", ["userid" => $userid],
+                    "id ASC", "id, companyid, status, timecreated, timeexpires, timemodified")),
                 "contacts" => array_values($DB->get_records("koperedashboard_corp_company", ["contactuserid" => $userid],
                     "id ASC", "id, taxid, email, phone, address, city, postcode"))]
         );
@@ -154,6 +167,7 @@ final class provider implements
             return;
         }
         $transaction = $DB->start_delegated_transaction();
+        $DB->delete_records("koperedashboard_corp_invite");
         $DB->delete_records("koperedashboard_corp_grant");
         $DB->delete_records("koperedashboard_corp_member");
         self::clear_contacts("contactuserid IS NOT NULL", []);
@@ -182,6 +196,7 @@ final class provider implements
             return;
         }
         $transaction = $DB->start_delegated_transaction();
+        $DB->delete_records_list("koperedashboard_corp_invite", "userid", $userids);
         $DB->delete_records_list("koperedashboard_corp_grant", "userid", $userids);
         $DB->delete_records_list("koperedashboard_corp_member", "userid", $userids);
         [$sql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);

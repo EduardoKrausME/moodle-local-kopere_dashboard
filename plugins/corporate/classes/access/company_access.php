@@ -52,6 +52,9 @@ final class company_access {
     /** Manager delegation capability. */
     public const MANAGE_MANAGERS = "koperedashboard/corporate:managemanagers";
 
+    /** Capability for managing company memberships. */
+    public const MANAGE_USERS = "koperedashboard/corporate:manageusers";
+
     /**
      * Check the current session and the module entry capability.
      *
@@ -203,6 +206,7 @@ final class company_access {
             "view" => self::VIEW,
             "managecompanies" => self::MANAGE_COMPANIES,
             "managemanagers" => self::MANAGE_MANAGERS,
+            "manageusers" => self::MANAGE_USERS,
         ];
     }
 }

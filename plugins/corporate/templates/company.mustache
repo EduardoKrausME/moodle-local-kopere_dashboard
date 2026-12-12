@@ -15,6 +15,9 @@
     {{#canmanagemanagers}}
         <a class="btn btn-secondary" href="{{{managersurl}}}">{{#str}}managers, koperedashboard_corporate{{/str}}</a>
     {{/canmanagemanagers}}
+    {{#canmanageusers}}
+        <a class="btn btn-secondary" href="{{{membersurl}}}">{{#str}}members, koperedashboard_corporate{{/str}}</a>
+    {{/canmanageusers}}
     {{#canedit}}<a class="btn btn-primary" href="{{{editurl}}}">{{#str}}editcompany, koperedashboard_corporate{{/str}}</a>{{/canedit}}
     {{#canstatus}}
         <form method="post" action="{{url}}" class="mt-3">
