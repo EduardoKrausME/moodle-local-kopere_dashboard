@@ -370,5 +370,8 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026121213, "koperedashboard", "corporate");
     }
+    if ($oldversion < 2026121214) {
+        upgrade_plugin_savepoint(true, 2026121214, "koperedashboard", "corporate");
+    }
     return true;
 }

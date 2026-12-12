@@ -30,13 +30,21 @@ use stdClass;
  * Explicit corporate states; the payment provider remains authoritative.
  */
 final class order_state {
+    /** Local request, no charge initiated. */
     public const DRAFT = 0;
+    /** Confirmed cancellation. */
     public const CANCELLED = 1;
+    /** Awaiting payment reconciliation. */
     public const PENDING = 2;
+    /** Verified live payment with an owned lot. */
     public const GRANTED = 3;
+    /** Verified financial reversal. */
     public const REFUNDED = 4;
+    /** Frozen pending financial review. */
     public const REVIEW = 5;
+    /** Sandbox receipt, no real entitlement. */
     public const TESTPAID = 6;
+    /** Verified receipt awaiting an eligible catalogue. */
     public const WAITING_GRANT = 7;
 
     /**

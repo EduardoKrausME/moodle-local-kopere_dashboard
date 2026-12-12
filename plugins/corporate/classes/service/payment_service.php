@@ -66,6 +66,9 @@ final class payment_service {
             (int)$order->totalminor);
         $url = $api->checkout("koperedashboard_corporate", $order->requestkey);
         $this->reconcile($orderid);
+        // The hosted invoice must not be disclosed after buyer authorization is revoked.
+        (new commercial_repository())->order($companyid, $orderid, "purchaselicenses");
+        (new access())->course($companyid, (int)$order->catalogid, true);
         return $url;
     }
 
@@ -163,21 +166,27 @@ final class payment_service {
             $state = order_state::REFUNDED;
         } else if ($snapshot->status === "review" || ($order->licenseid && $snapshot->status !== "paid")) {
             $state = order_state::REVIEW;
-        } else if (in_array($state, [order_state::REFUNDED, order_state::REVIEW], true)) {
-            // Reversals and disputes are absorbing until a separate authorized financial review.
-        } else if ($state === order_state::CANCELLED && in_array($snapshot->status, ["paid", "testpaid"], true)) {
-            $state = order_state::REVIEW;
-        } else if ($snapshot->status === "cancelled") {
+        } else if ($snapshot->status === "cancelled" && !$order->licenseid && $state !== order_state::REFUNDED) {
+            // Verified unpaid cancellation may resolve an uncertain cancellation, never a refunded lot.
             $state = order_state::CANCELLED;
-        } else if ($snapshot->status === "testpaid" || $snapshot->sandbox) {
-            $state = $snapshot->status === "testpaid" ? order_state::TESTPAID : order_state::PENDING;
-        } else if ($snapshot->status === "paid" && $snapshot->paidat > 0 && !$snapshot->sandbox) {
+        } else if ($state === order_state::REFUNDED || $state === order_state::REVIEW) {
+            // Keep the order frozen until a separate authorized financial review.
+            $state = (int)$order->status;
+        } else if ($state === order_state::CANCELLED) {
+            $state = in_array($snapshot->status, ["paid", "testpaid"], true) ? order_state::REVIEW : order_state::CANCELLED;
+        } else if ($snapshot->status === "testpaid" && $snapshot->sandbox) {
+            $state = order_state::TESTPAID;
+        } else if ($snapshot->status === "paid" && $snapshot->paidat > 0 && $snapshot->paidat <= time()
+                && !$snapshot->sandbox && in_array($state, [order_state::PENDING, order_state::GRANTED,
+                    order_state::WAITING_GRANT], true)) {
             if ($order->licenseid) {
                 $state = order_state::GRANTED;
             } else {
                 $order->licenseid = $this->grant($order, $snapshot->paidat);
                 $state = $order->licenseid ? order_state::GRANTED : order_state::WAITING_GRANT;
             }
+        } else if (in_array($snapshot->status, ["paid", "testpaid"], true)) {
+            $state = order_state::REVIEW;
         }
         if ($order->licenseid && in_array($state, [order_state::REFUNDED, order_state::REVIEW], true)) {
             $this->freeze($order);
@@ -185,6 +194,15 @@ final class payment_service {
         $DB->update_record("koperedashboard_corp_order", (object)["id" => $order->id,
             "licenseid" => $order->licenseid, "status" => $state, "lastcheck" => time(),
             "timemodified" => $state === (int)$order->status ? $order->timemodified : time()]);
+        if ($state !== (int)$order->status) {
+            $context = \context_system::instance();
+            \local_kopere_dashboard\audit\manager::log("koperedashboard_corporate", "commercial_payment_changed",
+                "koperedashboard_corp_order", (int)$order->id, "", $context->id,
+                ["companyid" => (int)$order->companyid, "before" => (int)$order->status, "after" => $state]);
+            \koperedashboard_corporate\event\commercial_changed::create([
+                "context" => $context, "other" => ["companyid" => (int)$order->companyid, "action" => "payment_changed"],
+            ])->trigger();
+        }
     }
 
     /**
@@ -196,8 +214,9 @@ final class payment_service {
      */
     private function grant(stdClass $order, int $paidat): ?int {
         global $DB;
-        if (!(new \koperedashboard_corporate\notification\recipient_access())->course(
-                (int)$order->companyid, (int)$order->catalogid)) {
+        if (!\local_kopere_dashboard\api\subplugin_manager::is_plugin_enabled("koperedashboard_corporate")
+                || !(new \koperedashboard_corporate\notification\recipient_access())->course(
+                    (int)$order->companyid, (int)$order->catalogid)) {
             return null;
         }
         $key = hash("sha256", "commercial-grant:" . $order->requestkey);

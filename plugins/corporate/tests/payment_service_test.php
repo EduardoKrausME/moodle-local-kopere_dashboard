@@ -192,4 +192,42 @@ final class payment_service_test extends advanced_testcase {
         $this->assertEquals($native, $DB->get_record("user_enrolments", ["id" => $native->id]));
         $this->assertEquals($group, $DB->get_record("groups_members", ["id" => $group->id]));
     }
+
+    /**
+     * Do not grant while the corporate subplugin is disabled; reconcile after enabling it again.
+     */
+    public function test_disabled_subplugin_defers_grant(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $order = $this->fixture();
+        $snapshot = $this->snapshot($order);
+        \local_kopere_dashboard\api\subplugin_manager::set_plugin_enabled("koperedashboard_corporate", false);
+        $this->apply((int)$order->id, $snapshot);
+        $this->assertEquals(0, $DB->count_records("koperedashboard_corp_license"));
+        $this->assertEquals(order_state::WAITING_GRANT,
+            $DB->get_field("koperedashboard_corp_order", "status", ["id" => $order->id]));
+        \local_kopere_dashboard\api\subplugin_manager::set_plugin_enabled("koperedashboard_corporate", true);
+        $this->apply((int)$order->id, $snapshot);
+        $this->assertEquals(1, $DB->count_records("koperedashboard_corp_license"));
+    }
+
+    /**
+     * A contradictory sandbox receipt or future settlement timestamp cannot grant a lot.
+     */
+    public function test_invalid_settlement_state(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $order = $this->fixture();
+        $snapshot = $this->snapshot($order);
+        $snapshot->sandbox = true;
+        $this->apply((int)$order->id, $snapshot);
+        $this->assertEquals(order_state::REVIEW,
+            $DB->get_field("koperedashboard_corp_order", "status", ["id" => $order->id]));
+        $snapshot->sandbox = false;
+        $snapshot->paidat = time() + DAYSECS;
+        $this->apply((int)$order->id, $snapshot);
+        $this->assertEquals(0, $DB->count_records("koperedashboard_corp_license"));
+    }
 }

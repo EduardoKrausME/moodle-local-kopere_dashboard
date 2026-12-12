@@ -36,7 +36,7 @@ final class kopere_pay_provider implements provider {
      * @return bool
      */
     public function compatible(): bool {
-        return (int)get_config("local_kopere_pay", "version") >= 2026121200
+        return (int)get_config("local_kopere_pay", "version") >= 2026121201
             && class_exists(order_api::class) && defined(order_api::class . "::VERSION") && order_api::VERSION === 1;
     }
 

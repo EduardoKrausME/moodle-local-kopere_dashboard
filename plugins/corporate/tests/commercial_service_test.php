@@ -200,7 +200,8 @@ final class commercial_service_test extends advanced_testcase {
         $this->resetAfterTest();
         $provider = new kopere_pay_provider();
         $this->assertContains($provider->status(),
-            ["commercial_provider_missing", "commercial_provider_incompatible", "commercial_provider_disabled", "commercial_provider_ready"]);
+            ["commercial_provider_missing", "commercial_provider_incompatible",
+                "commercial_provider_disabled", "commercial_provider_ready"]);
     }
 
     /**
