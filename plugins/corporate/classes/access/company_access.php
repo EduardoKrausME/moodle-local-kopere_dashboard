@@ -73,6 +73,15 @@ final class company_access {
     /** Capability for reading authorized grades. */
     public const VIEW_GRADES = "koperedashboard/corporate:viewgrades";
 
+    /** Capability for corporate manageoffers. */
+    public const MANAGE_OFFERS = "koperedashboard/corporate:manageoffers";
+
+    /** Capability for corporate purchaselicenses. */
+    public const PURCHASE_LICENSES = "koperedashboard/corporate:purchaselicenses";
+
+    /** Capability for corporate vieworders. */
+    public const VIEW_ORDERS = "koperedashboard/corporate:vieworders";
+
     /** Capability for managing opt-in company notifications. */
     public const MANAGE_NOTIFICATIONS = "koperedashboard/corporate:managenotifications";
 
@@ -247,6 +256,9 @@ final class company_access {
             "viewcertificates" => self::VIEW_CERTIFICATES,
             "exportreports" => self::EXPORT_REPORTS,
             "managenotifications" => self::MANAGE_NOTIFICATIONS,
+            "manageoffers" => self::MANAGE_OFFERS,
+            "purchaselicenses" => self::PURCHASE_LICENSES,
+            "vieworders" => self::VIEW_ORDERS,
         ];
     }
 }

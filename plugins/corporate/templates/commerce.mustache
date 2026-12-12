@@ -1,0 +1,47 @@
+{{!
+    @template koperedashboard_corporate/commerce
+    Example context (json):
+    {"course":"Example course"}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}corporatecommerce, koperedashboard_corporate{{/str}} — {{company}}</h2>
+    <a href="{{{dashboardurl}}}">{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</a>
+    <p class="alert alert-warning">{{providerstatus}}</p>
+    <p>{{#str}}commercial_scope, koperedashboard_corporate{{/str}}</p>
+    <nav class="d-flex gap-3">
+        {{#showoffers}}<a href="{{{offersurl}}}">{{#str}}commercial_offers, koperedashboard_corporate{{/str}}</a>{{/showoffers}}
+        {{#showorders}}<a href="{{{ordersurl}}}">{{#str}}commercial_orders, koperedashboard_corporate{{/str}}</a>{{/showorders}}
+    </nav>
+    <form method="get" action="{{{searchurl}}}" class="d-flex gap-2 my-3">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="kind" value="{{kind}}">
+        <label for="commercial-search">{{#str}}search{{/str}}</label>
+        <input class="form-control" id="commercial-search" name="q" value="{{q}}" maxlength="100">
+        <label for="commercial-status">{{#str}}status{{/str}}</label>
+        <select id="commercial-status" name="status" class="form-select">
+            {{#statuses}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/statuses}}
+        </select>
+        <button class="btn btn-secondary" type="submit">{{#str}}search{{/str}}</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th scope="col">{{#str}}course{{/str}}</th>
+                {{#orders}}<th scope="col">{{#str}}commercial_quantity, koperedashboard_corporate{{/str}}</th>{{/orders}}
+                <th scope="col">{{#orders}}{{#str}}commercial_total, koperedashboard_corporate{{/str}}{{/orders}}
+                {{^orders}}{{#str}}commercial_price, koperedashboard_corporate{{/str}}{{/orders}}</th>
+                <th scope="col">{{#str}}status{{/str}}</th><th scope="col">{{#str}}actions{{/str}}</th></tr></thead>
+            <tbody>{{#rows}}<tr><td>{{course}}</td>{{#orders}}<td>{{quantity}}</td>{{/orders}}
+                <td>{{amount}}</td><td>{{state}}</td><td>
+                    {{#detailurl}}
+                        <a href="{{{detailurl}}}">{{#str}}commercial_order, koperedashboard_corporate{{/str}}</a>
+                    {{/detailurl}}
+                    {{#canedit}}<a href="{{{editurl}}}">{{#str}}edit{{/str}}</a>{{/canedit}}
+                    {{#canrequest}}
+                        <a href="{{{requesturl}}}">{{#str}}commercial_request, koperedashboard_corporate{{/str}}</a>
+                    {{/canrequest}}
+                </td></tr>{{/rows}}</tbody>
+        </table>
+    </div>
+    {{^rows}}<p>{{#str}}commercial_empty, koperedashboard_corporate{{/str}}</p>{{/rows}}
+    {{{paging}}}
+</section>

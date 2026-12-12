@@ -75,7 +75,7 @@ final class academic_conditions {
         }
         if ($rule->rulekey === "pending") {
             return $pending && max((int)$binding->timecreated, (int)$course->startdate) <= $now - $rule->threshold * DAYSECS
-                && !$completion->is_course_complete($userid) ? "pending:" . $bucket : null;
+                ? "pending:" . $bucket : null;
         }
         if ($restricted || !$completion->has_criteria() || !$completion->is_course_complete($userid)) {
             return null;

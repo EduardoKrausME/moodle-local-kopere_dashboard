@@ -129,6 +129,10 @@ final class dashboard_presentation {
                         ["id" => $companyid])];
             }
         }
+        if ((new \koperedashboard_corporate\commercial\access())->can_open($companyid)) {
+            $links[] = ["label" => get_string("corporatecommerce", "koperedashboard_corporate"),
+                "url" => new moodle_url("/local/kopere_dashboard/plugins/corporate/commerce.php", ["id" => $companyid])];
+        }
         return $links;
     }
 }

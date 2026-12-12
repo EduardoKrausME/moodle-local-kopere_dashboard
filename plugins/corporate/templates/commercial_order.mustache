@@ -1,0 +1,25 @@
+{{!
+    @template koperedashboard_corporate/commercial_order
+    Example context (json):
+    {"course":"Example course"}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}commercial_order, koperedashboard_corporate{{/str}} #{{orderid}} — {{course}}</h2>
+    <a href="{{{listurl}}}">{{#str}}corporatecommerce, koperedashboard_corporate{{/str}}</a>
+    <p class="alert alert-warning">{{#str}}commercial_scope, koperedashboard_corporate{{/str}}</p>
+    <dl><dt>{{#str}}status{{/str}}</dt><dd>{{state}}</dd>
+        <dt>{{#str}}date{{/str}}</dt><dd>{{date}}</dd>
+        <dt>{{#str}}commercial_quantity, koperedashboard_corporate{{/str}}</dt><dd>{{quantity}}</dd>
+        <dt>{{#str}}commercial_price, koperedashboard_corporate{{/str}}</dt><dd>{{price}}</dd>
+        <dt>{{#str}}commercial_total, koperedashboard_corporate{{/str}}</dt><dd>{{total}}</dd>
+        <dt>{{#str}}commercial_validdays, koperedashboard_corporate{{/str}}</dt><dd>{{validdays}}</dd>
+        <dt>{{#str}}commercial_reusable, koperedashboard_corporate{{/str}}</dt><dd>{{reusable}}</dd></dl>
+    {{#cancancel}}
+        <form method="post" action="{{{actionurl}}}">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="orderid" value="{{orderid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" name="cancel" value="1" class="btn btn-secondary">{{#str}}commercial_cancel, koperedashboard_corporate{{/str}}</button>
+        </form>
+    {{/cancancel}}
+</section>

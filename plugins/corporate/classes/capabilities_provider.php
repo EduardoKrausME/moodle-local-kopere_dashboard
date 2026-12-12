@@ -89,6 +89,18 @@ final class capabilities_provider {
                 "name" => get_string("cap_managenotifications", "koperedashboard_corporate"),
                 "description" => get_string("cap_managenotifications_desc", "koperedashboard_corporate"),
             ],
+            company_access::MANAGE_OFFERS => [
+                "name" => get_string("cap_manageoffers", "koperedashboard_corporate"),
+                "description" => get_string("cap_manageoffers_desc", "koperedashboard_corporate"),
+            ],
+            company_access::PURCHASE_LICENSES => [
+                "name" => get_string("cap_purchaselicenses", "koperedashboard_corporate"),
+                "description" => get_string("cap_purchaselicenses_desc", "koperedashboard_corporate"),
+            ],
+            company_access::VIEW_ORDERS => [
+                "name" => get_string("cap_vieworders", "koperedashboard_corporate"),
+                "description" => get_string("cap_vieworders_desc", "koperedashboard_corporate"),
+            ],
             company_access::MANAGE_ALL => [
                 "name" => get_string("cap_manageall", "koperedashboard_corporate"),
                 "description" => get_string("cap_manageall_desc", "koperedashboard_corporate"),

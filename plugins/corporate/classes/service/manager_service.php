@@ -45,7 +45,7 @@ final class manager_service {
         $access->require_permission($companyid, "managemanagers");
         $result = [];
         foreach (company_access::operation_capabilities() as $key => $capability) {
-            if ($key === "managemanagers" && !$access->is_global_manager()) {
+            if (in_array($key, ["managemanagers", "manageoffers"], true) && !$access->is_global_manager()) {
                 continue;
             }
             if ($access->can_manage($companyid, $key)) {

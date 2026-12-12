@@ -109,4 +109,22 @@ $capabilities = [
         "archetypes" => [],
         "riskbitmask" => RISK_PERSONAL,
     ],
+    "koperedashboard/corporate:manageoffers" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "archetypes" => [],
+        "riskbitmask" => RISK_PERSONAL,
+    ],
+    "koperedashboard/corporate:purchaselicenses" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "archetypes" => [],
+        "riskbitmask" => RISK_PERSONAL,
+    ],
+    "koperedashboard/corporate:vieworders" => [
+        "captype" => "read",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "archetypes" => [],
+        "riskbitmask" => RISK_PERSONAL,
+    ],
 ];

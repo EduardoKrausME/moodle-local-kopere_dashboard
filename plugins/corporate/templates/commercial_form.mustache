@@ -1,0 +1,16 @@
+{{!
+    @template koperedashboard_corporate/commercial_form
+    Example context (json):
+    {"course":"Example course"}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{title}} — {{course}}</h2>
+    <a href="{{{listurl}}}">{{#str}}corporatecommerce, koperedashboard_corporate{{/str}}</a>
+    {{#request}}
+        <p class="alert alert-warning">{{#str}}commercial_scope, koperedashboard_corporate{{/str}}</p>
+        <p>{{#str}}commercial_price, koperedashboard_corporate{{/str}}: {{price}};
+            {{#str}}commercial_quantity, koperedashboard_corporate{{/str}}: {{min}}–{{max}};
+            {{#str}}commercial_validdays, koperedashboard_corporate{{/str}}: {{validdays}}</p>
+    {{/request}}
+    {{{form}}}
+</section>

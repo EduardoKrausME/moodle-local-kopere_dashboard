@@ -120,6 +120,23 @@ final class provider implements
             "timecreated" => "privacy:metadata:timecreated",
             "timemodified" => "privacy:metadata:timemodified",
         ], "privacy:metadata:notice");
+        $collection->add_database_table("koperedashboard_corp_order", [
+            "companyid" => "privacy:metadata:companyid",
+            "catalogid" => "privacy:metadata:catalogid",
+            "offerid" => "privacy:metadata:commercialterms",
+            "userid" => "privacy:metadata:userid",
+            "requestkey" => "privacy:metadata:commercialkey",
+            "offerrevision" => "privacy:metadata:commercialterms",
+            "currency" => "privacy:metadata:commercialterms",
+            "unitminor" => "privacy:metadata:commercialterms",
+            "quantity" => "privacy:metadata:commercialterms",
+            "totalminor" => "privacy:metadata:commercialterms",
+            "validdays" => "privacy:metadata:commercialterms",
+            "reusable" => "privacy:metadata:commercialterms",
+            "status" => "privacy:metadata:status",
+            "timecreated" => "privacy:metadata:timecreated",
+            "timemodified" => "privacy:metadata:timemodified",
+        ], "privacy:metadata:commercialorder");
         $collection->add_subsystem_link("core_message", [], "privacy:metadata:coremessage");
         $collection->add_subsystem_link("core_customfield", [], "privacy:metadata:customfield");
         return $collection;
@@ -141,7 +158,8 @@ final class provider implements
                 || $DB->record_exists("koperedashboard_corp_enrol", ["userid" => $userid])
                 || $DB->record_exists("koperedashboard_corp_alloc", ["userid" => $userid])
                 || $DB->record_exists("koperedashboard_corp_notify", ["ownerid" => $userid])
-                || $DB->record_exists("koperedashboard_corp_notice", ["userid" => $userid])) {
+                || $DB->record_exists("koperedashboard_corp_notice", ["userid" => $userid])
+                || $DB->record_exists("koperedashboard_corp_order", ["userid" => $userid])) {
             $list->add_system_context();
         }
         return $list;
@@ -162,6 +180,7 @@ final class provider implements
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_enrol}", []);
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_alloc} WHERE userid IS NOT NULL", []);
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_notice}", []);
+        $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_order} WHERE userid IS NOT NULL", []);
         $userlist->add_from_sql("ownerid",
             "SELECT DISTINCT ownerid FROM {koperedashboard_corp_notify} WHERE ownerid IS NOT NULL", []);
         $userlist->add_from_sql("contactuserid",
@@ -197,6 +216,9 @@ final class provider implements
                     "id ASC", "id, companyid, rulekey, enabled, audience, threshold, intervaldays, timecreated, timemodified")),
                 "notificationhistory" => array_values($DB->get_records("koperedashboard_corp_notice", ["userid" => $userid],
                     "id ASC", "id, companyid, notifyid, status, timecreated, timemodified")),
+                "commercialrequests" => array_values($DB->get_records("koperedashboard_corp_order", ["userid" => $userid],
+                    "id ASC", "id, companyid, catalogid, offerid, offerrevision, currency, unitminor, quantity,
+                    totalminor, validdays, reusable, status, timecreated, timemodified")),
                 "contacts" => array_values($DB->get_records("koperedashboard_corp_company", ["contactuserid" => $userid],
                     "id ASC", "id, taxid, email, phone, address, city, postcode"))]
         );
@@ -226,6 +248,7 @@ final class provider implements
         (new \koperedashboard_corporate\service\member_service())->locked(static function() use ($DB) {
             enrolment_erasure::erase(null);
             $DB->delete_records("koperedashboard_corp_notice");
+            $DB->delete_records("koperedashboard_corp_order");
             $DB->delete_records("koperedashboard_corp_notify");
             $DB->delete_records("koperedashboard_corp_invite");
             $DB->delete_records("koperedashboard_corp_grant");
@@ -258,6 +281,7 @@ final class provider implements
         (new \koperedashboard_corporate\service\member_service())->locked(static function() use ($DB, $userids) {
             enrolment_erasure::erase($userids);
             $DB->delete_records_list("koperedashboard_corp_notice", "userid", $userids);
+            $DB->delete_records_list("koperedashboard_corp_order", "userid", $userids);
             [$ownersql, $ownerparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, "owner");
             $DB->set_field_select("koperedashboard_corp_notify", "enabled", 0, "ownerid " . $ownersql, $ownerparams);
             $DB->set_field_select("koperedashboard_corp_notify", "cursorid", 0, "ownerid " . $ownersql, $ownerparams);
