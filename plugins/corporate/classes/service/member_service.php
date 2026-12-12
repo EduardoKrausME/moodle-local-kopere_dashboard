@@ -125,6 +125,9 @@ final class member_service {
         if (!$record && !$active) {
             throw new moodle_exception("accessdenied", "koperedashboard_corporate");
         }
+        if (!$active && $DB->record_exists("koperedashboard_corp_enrol", $conditions + ["status" => 1])) {
+            throw new moodle_exception("memberactiveenrolments", "koperedashboard_corporate");
+        }
         $cohorts = new cohort_service();
         $cohortid = $cohorts->ensure($company);
         // A previously external member is never removed by adopting a corporate link.

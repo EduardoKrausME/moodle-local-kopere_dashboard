@@ -9,6 +9,7 @@
     {{#rows}}
         <article class="border-bottom py-3">
             <h3>{{action}} — {{date}}</h3>
+            {{#allocationmovement}}<p>{{allocationstatus}}</p>{{/allocationmovement}}
             {{#before}}
                 <p>{{#str}}licensebefore, koperedashboard_corporate{{/str}}:
                     {{quantity}} · {{#str}}licensereusable, koperedashboard_corporate{{/str}}: {{reusable}} · {{start}} — {{end}} · {{status}}</p>

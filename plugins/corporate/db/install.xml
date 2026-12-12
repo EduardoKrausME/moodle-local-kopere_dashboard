@@ -140,10 +140,11 @@
                 <INDEX NAME="catalogstatus" UNIQUE="false" FIELDS="catalogid,status"/>
             </INDEXES>
         </TABLE>
-        <TABLE NAME="koperedashboard_corp_alloc" COMMENT="Licence allocation accounting foundation without user assignment.">
+        <TABLE NAME="koperedashboard_corp_alloc" COMMENT="Licence allocation accounting with optional individual ownership.">
             <FIELDS>
                 <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
                 <FIELD NAME="licenseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
                 <FIELD NAME="requestkey" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
                 <FIELD NAME="units" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
                 <FIELD NAME="status" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
@@ -157,6 +158,7 @@
             <INDEXES>
                 <INDEX NAME="requestuniq" UNIQUE="true" FIELDS="licenseid,requestkey"/>
                 <INDEX NAME="licensestatus" UNIQUE="false" FIELDS="licenseid,status"/>
+                <INDEX NAME="useridx" UNIQUE="false" FIELDS="userid"/>
             </INDEXES>
         </TABLE>
         <TABLE NAME="koperedashboard_corp_ledger" COMMENT="Immutable administrative licence change records.">
@@ -211,6 +213,57 @@
                 <INDEX NAME="markeruniq" UNIQUE="true" FIELDS="groupmarker"/>
                 <INDEX NAME="companystatus" UNIQUE="false" FIELDS="companyid,status"/>
                 <INDEX NAME="catalogstatus" UNIQUE="false" FIELDS="catalogid,status"/>
+            </INDEXES>
+        </TABLE>
+        <TABLE NAME="koperedashboard_corp_enrolinst" COMMENT="Owned closed native enrolment instances.">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="companyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="catalogid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="enrolid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="marker" TYPE="char" LENGTH="80" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="roleid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
+                <KEY NAME="catalogfk" TYPE="foreign" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="cataloguniq" UNIQUE="true" FIELDS="catalogid"/>
+                <INDEX NAME="enroluniq" UNIQUE="true" FIELDS="enrolid"/>
+                <INDEX NAME="markeruniq" UNIQUE="true" FIELDS="marker"/>
+            </INDEXES>
+        </TABLE>
+        <TABLE NAME="koperedashboard_corp_enrol" COMMENT="Individual corporate enrolment ownership.">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="companyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="catalogid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="classid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="allocid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="instanceid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="ueid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="status" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+                <FIELD NAME="revision" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
+                <KEY NAME="catalogfk" TYPE="foreign" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
+                <KEY NAME="classfk" TYPE="foreign" FIELDS="classid" REFTABLE="koperedashboard_corp_class" REFFIELDS="id"/>
+                <KEY NAME="allocfk" TYPE="foreign" FIELDS="allocid" REFTABLE="koperedashboard_corp_alloc" REFFIELDS="id"/>
+                <KEY NAME="instancefk" TYPE="foreign" FIELDS="instanceid" REFTABLE="koperedashboard_corp_enrolinst" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="cataloguseruniq" UNIQUE="true" FIELDS="catalogid,userid"/>
+                <INDEX NAME="ueuniq" UNIQUE="true" FIELDS="ueid"/>
+                <INDEX NAME="classstatus" UNIQUE="false" FIELDS="classid,status"/>
+                <INDEX NAME="companyuser" UNIQUE="false" FIELDS="companyid,userid"/>
             </INDEXES>
         </TABLE>
     </TABLES>

@@ -1,0 +1,47 @@
+{{!
+    @template koperedashboard_corporate/enrolments
+    Example context (json):
+    {"name":"Example","courses":[],"rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}corporateenrolments, koperedashboard_corporate{{/str}} — {{name}}</h2>
+    <a href="{{{companyurl}}}">{{#str}}company, koperedashboard_corporate{{/str}}</a>
+    <p>{{#str}}enrolnotice, koperedashboard_corporate{{/str}}</p>
+    <form method="get" action="{{searchurl}}" class="my-3">
+        <input type="hidden" name="id" value="{{id}}">
+        <label for="enrol-course">{{#str}}course{{/str}}</label>
+        <select name="catalogid" id="enrol-course" class="form-select">
+            {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+        </select>
+        <label for="enrol-query">{{#str}}search{{/str}}</label>
+        <input name="q" id="enrol-query" value="{{q}}" class="form-control">
+        <button class="btn btn-secondary mt-2" type="submit">{{#str}}search{{/str}}</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th scope="col">{{#str}}name, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}status, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}classes, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}enrolcheck, koperedashboard_corporate{{/str}}</th></tr></thead>
+            <tbody>{{#rows}}
+                <tr><td>{{name}}</td><td>{{status}}</td><td>{{class}}</td><td>{{consistency}}</td></tr>
+            {{/rows}}</tbody>
+        </table>
+    </div>
+    {{^rows}}<p>{{#str}}nomembers, koperedashboard_corporate{{/str}}</p>{{/rows}}
+    {{{paging}}}
+    {{{form}}}
+    {{#preview}}
+        <h3>{{#str}}csvpreview, koperedashboard_corporate{{/str}}</h3>
+        <p>{{target}}</p>
+        <ul>{{#items}}<li>{{name}} — {{operation}}
+            {{#licenseid}} · {{#str}}licenselot, koperedashboard_corporate{{/str}} {{licenseid}}{{/licenseid}}</li>{{/items}}</ul>
+        <form method="post" action="{{url}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="confirmplan" value="1">
+            <input type="hidden" name="nonce" value="{{nonce}}">
+            <button class="btn btn-primary" type="submit">{{#str}}enrolconfirm, koperedashboard_corporate{{/str}}</button>
+            <a class="btn btn-secondary" href="{{{url}}}">{{#str}}cancel{{/str}}</a>
+        </form>
+    {{/preview}}
+</section>

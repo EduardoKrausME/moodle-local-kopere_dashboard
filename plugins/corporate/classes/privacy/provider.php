@@ -81,6 +81,25 @@ final class provider implements
             "timeexpires" => "privacy:metadata:timeexpires",
             "timemodified" => "privacy:metadata:timemodified",
         ], "privacy:metadata:invite");
+        $collection->add_database_table("koperedashboard_corp_enrol", [
+            "companyid" => "privacy:metadata:companyid",
+            "userid" => "privacy:metadata:userid",
+            "catalogid" => "privacy:metadata:catalogid",
+            "classid" => "privacy:metadata:classid",
+            "allocid" => "privacy:metadata:allocid",
+            "ueid" => "privacy:metadata:ueid",
+            "status" => "privacy:metadata:status",
+            "timecreated" => "privacy:metadata:timecreated",
+            "timemodified" => "privacy:metadata:timemodified",
+        ], "privacy:metadata:enrol");
+        $collection->add_database_table("koperedashboard_corp_alloc", [
+            "userid" => "privacy:metadata:userid",
+            "licenseid" => "privacy:metadata:licenseid",
+            "units" => "privacy:metadata:units",
+            "status" => "privacy:metadata:status",
+            "timecreated" => "privacy:metadata:timecreated",
+            "timemodified" => "privacy:metadata:timemodified",
+        ], "privacy:metadata:alloc");
         $collection->add_subsystem_link("core_customfield", [], "privacy:metadata:customfield");
         return $collection;
     }
@@ -97,7 +116,9 @@ final class provider implements
         if ($DB->record_exists("koperedashboard_corp_member", ["userid" => $userid])
                 || $DB->record_exists("koperedashboard_corp_grant", ["userid" => $userid])
                 || $DB->record_exists("koperedashboard_corp_company", ["contactuserid" => $userid])
-                || $DB->record_exists("koperedashboard_corp_invite", ["userid" => $userid])) {
+                || $DB->record_exists("koperedashboard_corp_invite", ["userid" => $userid])
+                || $DB->record_exists("koperedashboard_corp_enrol", ["userid" => $userid])
+                || $DB->record_exists("koperedashboard_corp_alloc", ["userid" => $userid])) {
             $list->add_system_context();
         }
         return $list;
@@ -115,6 +136,8 @@ final class provider implements
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_member}", []);
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_grant}", []);
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_invite}", []);
+        $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_enrol}", []);
+        $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_alloc} WHERE userid IS NOT NULL", []);
         $userlist->add_from_sql("contactuserid",
             "SELECT DISTINCT contactuserid FROM {koperedashboard_corp_company} WHERE contactuserid IS NOT NULL", []);
     }
@@ -140,6 +163,10 @@ final class provider implements
             (object)["memberships" => array_values($members), "grants" => array_values($grants),
                 "invitations" => array_values($DB->get_records("koperedashboard_corp_invite", ["userid" => $userid],
                     "id ASC", "id, companyid, status, timecreated, timeexpires, timemodified")),
+                "enrolments" => array_values($DB->get_records("koperedashboard_corp_enrol", ["userid" => $userid],
+                    "id ASC", "id, companyid, catalogid, classid, allocid, ueid, status, timecreated, timemodified")),
+                "allocations" => array_values($DB->get_records("koperedashboard_corp_alloc", ["userid" => $userid],
+                    "id ASC", "id, licenseid, units, status, timecreated, timemodified")),
                 "contacts" => array_values($DB->get_records("koperedashboard_corp_company", ["contactuserid" => $userid],
                     "id ASC", "id, taxid, email, phone, address, city, postcode"))]
         );
@@ -166,12 +193,13 @@ final class provider implements
         if ($context->id !== context_system::instance()->id) {
             return;
         }
-        $transaction = $DB->start_delegated_transaction();
-        $DB->delete_records("koperedashboard_corp_invite");
-        $DB->delete_records("koperedashboard_corp_grant");
-        $DB->delete_records("koperedashboard_corp_member");
-        self::clear_contacts("contactuserid IS NOT NULL", []);
-        $transaction->allow_commit();
+        (new \koperedashboard_corporate\service\member_service())->locked(static function() use ($DB) {
+            enrolment_erasure::erase(null);
+            $DB->delete_records("koperedashboard_corp_invite");
+            $DB->delete_records("koperedashboard_corp_grant");
+            $DB->delete_records("koperedashboard_corp_member");
+            self::clear_contacts("contactuserid IS NOT NULL", []);
+        });
     }
 
     /**
@@ -195,13 +223,14 @@ final class provider implements
         if (!$userids) {
             return;
         }
-        $transaction = $DB->start_delegated_transaction();
-        $DB->delete_records_list("koperedashboard_corp_invite", "userid", $userids);
-        $DB->delete_records_list("koperedashboard_corp_grant", "userid", $userids);
-        $DB->delete_records_list("koperedashboard_corp_member", "userid", $userids);
-        [$sql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
-        self::clear_contacts("contactuserid " . $sql, $params);
-        $transaction->allow_commit();
+        (new \koperedashboard_corporate\service\member_service())->locked(static function() use ($DB, $userids) {
+            enrolment_erasure::erase($userids);
+            $DB->delete_records_list("koperedashboard_corp_invite", "userid", $userids);
+            $DB->delete_records_list("koperedashboard_corp_grant", "userid", $userids);
+            $DB->delete_records_list("koperedashboard_corp_member", "userid", $userids);
+            [$sql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+            self::clear_contacts("contactuserid " . $sql, $params);
+        });
     }
 
     /**

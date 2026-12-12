@@ -98,6 +98,11 @@ final class class_service {
         $record->timemodified = time();
         if ($before) {
             $record->id = $id;
+            if ((int)$record->capacity < (int)$before->capacity) {
+                $projected = clone $before;
+                $projected->capacity = $record->capacity;
+                (new enrolment_group())->require_capacity($projected, 0);
+            }
             // Missing or conflicting groups can only be administratively deactivated, never adopted or rebuilt.
             if ($groups->consistency($before, $courseid) !== "ok") {
                 $oldterms = class_terms::normalize($before);

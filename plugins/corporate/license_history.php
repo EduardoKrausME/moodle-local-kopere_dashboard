@@ -50,6 +50,9 @@ foreach ($result["records"] as $entry) {
         "date" => userdate($entry->timecreated),
         "before" => $before ? license_presentation::terms($before) : null,
         "after" => license_presentation::terms($after),
+        "allocationmovement" => property_exists($after, "allocationstatus"),
+        "allocationstatus" => property_exists($after, "allocationstatus")
+            ? get_string("allocationstatus_" . $after->allocationstatus, "koperedashboard_corporate") : "",
     ];
 }
 layout::page_render($context, $OUTPUT->render_from_template("koperedashboard_corporate/license_history", [
