@@ -59,7 +59,11 @@ foreach ($result["records"] as $course) {
 $categories = [];
 $categoryoptions = $access->is_global_manager() ? core_course_category::make_categories_list() : $result["categories"];
 foreach ($categoryoptions as $key => $label) {
-    $categories[] = ["id" => $key, "label" => format_string($label, true, ["context" => context_coursecat::instance($key)]), "selected" => $categoryid === (int)$key];
+    $categories[] = [
+        "id" => $key,
+        "label" => format_string($label, true, ["context" => context_coursecat::instance($key)]),
+        "selected" => $categoryid === (int)$key,
+    ];
 }
 $content = $OUTPUT->render_from_template("koperedashboard_corporate/catalog", [
     "name" => format_string($company->name, true, ["context" => $context]),

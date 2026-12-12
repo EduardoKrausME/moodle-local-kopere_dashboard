@@ -1,0 +1,24 @@
+{{!
+    @template koperedashboard_corporate/license_history
+    Example context (json):
+    {"lotid":1,"rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}licensehistory, koperedashboard_corporate{{/str}} — {{lotid}}</h2>
+    <a href="{{{listurl}}}">{{#str}}licenses, koperedashboard_corporate{{/str}}</a>
+    {{#rows}}
+        <article class="border-bottom py-3">
+            <h3>{{action}} — {{date}}</h3>
+            {{#before}}
+                <p>{{#str}}licensebefore, koperedashboard_corporate{{/str}}:
+                    {{quantity}} · {{#str}}licensereusable, koperedashboard_corporate{{/str}}: {{reusable}} · {{start}} — {{end}} · {{status}}</p>
+            {{/before}}
+            {{#after}}
+                <p>{{#str}}licenseafter, koperedashboard_corporate{{/str}}:
+                    {{quantity}} · {{#str}}licensereusable, koperedashboard_corporate{{/str}}: {{reusable}} · {{start}} — {{end}} · {{status}}</p>
+            {{/after}}
+        </article>
+    {{/rows}}
+    {{^rows}}<p>{{#str}}nohistory, koperedashboard_corporate{{/str}}</p>{{/rows}}
+    {{{paging}}}
+</section>

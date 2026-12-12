@@ -1,0 +1,46 @@
+{{!
+    @template koperedashboard_corporate/licenses
+    Example context (json):
+    {"name":"Example","courses":[],"rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}licenses, koperedashboard_corporate{{/str}} — {{name}}</h2>
+    <a href="{{{companyurl}}}">{{#str}}company, koperedashboard_corporate{{/str}}</a>
+    <p>{{#str}}licensetermshint, koperedashboard_corporate{{/str}}</p>
+    <form action="{{searchurl}}" method="get" class="my-3">
+        <input type="hidden" name="id" value="{{id}}">
+        <label for="license-course">{{#str}}course{{/str}}</label>
+        <select id="license-course" name="catalogid" class="form-select">
+            {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+        </select>
+        <button type="submit" class="btn btn-secondary mt-2">{{#str}}search{{/str}}</button>
+    </form>
+    {{#cancreate}}<a class="btn btn-primary mb-3" href="{{{createurl}}}">{{#str}}licensenew, koperedashboard_corporate{{/str}}</a>{{/cancreate}}
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr>
+                <th scope="col">{{#str}}licenselot, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}licensequantity, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}licenseused, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}licenseavailable, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}licensereusable, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}licensevalidfrom, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}licensevaliduntil, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}status, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}actions{{/str}}</th>
+            </tr></thead>
+            <tbody>{{#rows}}
+                <tr>
+                    <td>{{lotid}}</td><td>{{quantity}}</td><td>{{used}}</td><td>{{available}}</td>
+                    <td>{{reusable}}</td><td>{{start}}</td><td>{{end}}</td><td>{{status}}
+                    {{^valid}}<p>{{#str}}licenseunavailable, koperedashboard_corporate{{/str}}</p>{{/valid}}
+                    {{#overcommitted}}<p class="text-danger">{{#str}}licensecapacity, koperedashboard_corporate{{/str}}</p>{{/overcommitted}}</td>
+                    <td>{{#canedit}}<a href="{{{editurl}}}">{{#str}}edit{{/str}}</a> · {{/canedit}}
+                        <a href="{{{historyurl}}}">{{#str}}licensehistory, koperedashboard_corporate{{/str}}</a></td>
+                </tr>
+            {{/rows}}</tbody>
+        </table>
+    </div>
+    {{^rows}}<p>{{#str}}licensenone, koperedashboard_corporate{{/str}}</p>{{/rows}}
+    {{{paging}}}
+</section>

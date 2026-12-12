@@ -85,5 +85,67 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026121104, "koperedashboard", "corporate");
     }
+
+    if ($oldversion < 2026121105) {
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table("koperedashboard_corp_license");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("catalogid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("quantity", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("unlimited", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("reusable", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("validfrom", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("validuntil", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("status", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("revision", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
+        $table->add_key("catalogfk", XMLDB_KEY_FOREIGN, ["catalogid"], "koperedashboard_corp_course", ["id"]);
+        $table->add_index("companystatus", XMLDB_INDEX_NOTUNIQUE, ["companyid", "status"]);
+        $table->add_index("catalogstatus", XMLDB_INDEX_NOTUNIQUE, ["catalogid", "status"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table("koperedashboard_corp_alloc");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("licenseid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("requestkey", XMLDB_TYPE_CHAR, "64", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("units", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("status", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("licensefk", XMLDB_KEY_FOREIGN, ["licenseid"], "koperedashboard_corp_license", ["id"]);
+        $table->add_index("requestuniq", XMLDB_INDEX_UNIQUE, ["licenseid", "requestkey"]);
+        $table->add_index("licensestatus", XMLDB_INDEX_NOTUNIQUE, ["licenseid", "status"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table("koperedashboard_corp_ledger");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("licenseid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("requestkey", XMLDB_TYPE_CHAR, "64", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("fingerprint", XMLDB_TYPE_CHAR, "64", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("action", XMLDB_TYPE_CHAR, "20", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("beforedata", XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field("afterdata", XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
+        $table->add_key("licensefk", XMLDB_KEY_FOREIGN, ["licenseid"], "koperedashboard_corp_license", ["id"]);
+        $table->add_index("requestuniq", XMLDB_INDEX_UNIQUE, ["companyid", "requestkey"]);
+        $table->add_index("licensetime", XMLDB_INDEX_NOTUNIQUE, ["licenseid", "timecreated"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121105, "koperedashboard", "corporate");
+    }
     return true;
 }
