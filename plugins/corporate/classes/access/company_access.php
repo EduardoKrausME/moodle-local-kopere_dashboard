@@ -73,6 +73,9 @@ final class company_access {
     /** Capability for reading authorized grades. */
     public const VIEW_GRADES = "koperedashboard/corporate:viewgrades";
 
+    /** Capability for exporting authorized reports. */
+    public const EXPORT_REPORTS = "koperedashboard/corporate:exportreports";
+
     /** Capability for reading existing issued certificates. */
     public const VIEW_CERTIFICATES = "koperedashboard/corporate:viewcertificates";
 
@@ -239,6 +242,7 @@ final class company_access {
             "viewprogress" => self::VIEW_PROGRESS,
             "viewgrades" => self::VIEW_GRADES,
             "viewcertificates" => self::VIEW_CERTIFICATES,
+            "exportreports" => self::EXPORT_REPORTS,
         ];
     }
 }

@@ -97,4 +97,10 @@ $capabilities = [
         "archetypes" => [],
         "riskbitmask" => RISK_PERSONAL,
     ],
+    "koperedashboard/corporate:exportreports" => [
+        "captype" => "read",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "archetypes" => [],
+        "riskbitmask" => RISK_PERSONAL,
+    ],
 ];

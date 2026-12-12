@@ -1,0 +1,99 @@
+{{!
+    @template koperedashboard_corporate/report
+    Example context (json):
+    {"title":"Example","ready":true,"rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{title}}</h2>
+    <a href="{{{listurl}}}">{{#str}}corporatereports, koperedashboard_corporate{{/str}}</a>
+    <p>{{#str}}report_scope, koperedashboard_corporate{{/str}}</p>
+    {{#hascourses}}
+        <form method="get" action="{{{searchurl}}}" class="row g-2 my-3">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="type" value="{{type}}">
+            <div class="col-12 col-md-8">
+                <label for="report-course">{{#str}}course{{/str}}</label>
+                <select id="report-course" name="catalogid" class="form-select">
+                    <option value="0" {{#allcourses}}selected{{/allcourses}}>{{#str}}all{{/str}}</option>
+                    {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-secondary">{{#str}}search{{/str}}</button></div>
+        </form>
+    {{/hascourses}}
+    <form method="get" action="{{{searchurl}}}" class="my-3">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="type" value="{{type}}">
+        <input type="hidden" name="catalogid" value="{{catalogid}}">
+        <input type="hidden" name="from" value="{{from}}">
+        <input type="hidden" name="until" value="{{until}}">
+        <div class="row g-2">
+            {{#hasclasses}}
+                <div class="col-12 col-md-4">
+                    <label for="report-class">{{#str}}classes, koperedashboard_corporate{{/str}}</label>
+                    <select id="report-class" name="classid" class="form-select">
+                        <option value="0" {{#allclasses}}selected{{/allclasses}}>{{#str}}all{{/str}}</option>
+                        {{#classes}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/classes}}
+                    </select>
+                </div>
+            {{/hasclasses}}
+            <div class="col-12 col-md-4">
+                <label for="report-query">{{#str}}search{{/str}}</label>
+                <input id="report-query" name="q" value="{{q}}" maxlength="100" class="form-control">
+            </div>
+            {{#showstatus}}
+                <div class="col-12 col-md-4">
+                    <label for="report-status">{{#str}}reportcol_status, koperedashboard_corporate{{/str}}</label>
+                    <select id="report-status" name="status" class="form-select">
+                        {{#statuses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/statuses}}
+                    </select>
+                </div>
+            {{/showstatus}}
+            {{#showperiod}}
+                <div class="col-12 col-md-4">
+                    <label for="report-period">{{#str}}certificate_period, koperedashboard_corporate{{/str}}</label>
+                    <select id="report-period" name="period" class="form-select">
+                        <option value="-1">{{periodlabel}}</option>
+                        {{#periods}}<option value="{{id}}">{{name}}</option>{{/periods}}
+                    </select>
+                </div>
+            {{/showperiod}}
+        </div>
+        <fieldset class="my-3">
+            <legend class="h5">{{#str}}report_columns, koperedashboard_corporate{{/str}}</legend>
+            <div class="d-flex flex-wrap gap-3">
+                {{#columnchoices}}
+                    <label class="form-check">
+                        <input type="checkbox" name="columns[]" value="{{key}}" class="form-check-input" {{#checked}}checked{{/checked}}>
+                        <span class="form-check-label">{{label}}</span>
+                    </label>
+                {{/columnchoices}}
+            </div>
+        </fieldset>
+        <button type="submit" class="btn btn-primary">{{#str}}report_preview, koperedashboard_corporate{{/str}}</button>
+    </form>
+    {{#limited}}<p class="alert alert-warning">{{#str}}report_limit, koperedashboard_corporate{{/str}}</p>{{/limited}}
+    {{#ready}}
+        <p>{{#str}}report_total, koperedashboard_corporate{{/str}}: {{total}}</p>
+        {{#canexport}}
+            <form method="post" action="{{{downloadurl}}}" class="d-flex flex-wrap gap-2 my-3">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                {{#fields}}<input type="hidden" name="{{key}}" value="{{value}}">{{/fields}}
+                {{#columnchoices}}{{#checked}}<input type="hidden" name="columns[]" value="{{key}}">{{/checked}}{{/columnchoices}}
+                <button class="btn btn-secondary" type="submit" name="format" value="csv">CSV</button>
+                <button class="btn btn-secondary" type="submit" name="format" value="excel">XLSX</button>
+                {{#showpdf}}<button class="btn btn-secondary" type="submit" name="format" value="pdf">PDF</button>{{/showpdf}}
+                {{#showzip}}<button class="btn btn-secondary" type="submit" name="format" value="zip">ZIP ({{documents}})</button>{{/showzip}}
+            </form>
+            {{^showpdf}}<p>{{#str}}report_pdflimit, koperedashboard_corporate{{/str}}</p>{{/showpdf}}
+        {{/canexport}}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr>{{#headers}}<th scope="col">{{.}}</th>{{/headers}}</tr></thead>
+                <tbody>{{#rows}}<tr>{{#cells}}<td>{{.}}</td>{{/cells}}</tr>{{/rows}}</tbody>
+            </table>
+        </div>
+        {{^rows}}<p>{{#str}}report_empty, koperedashboard_corporate{{/str}}</p>{{/rows}}
+        {{{paging}}}
+    {{/ready}}
+</section>

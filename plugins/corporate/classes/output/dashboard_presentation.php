@@ -119,6 +119,7 @@ final class dashboard_presentation {
             "manageenrolments" => ["enrolments", "corporateenrolments"],
             "viewprogress" => ["progress", "academicprogress"],
             "viewcertificates" => ["certificates", "corporatecertificates"],
+            "exportreports" => ["reports", "corporatereports"],
         ];
         foreach ($pages as $operation => [$page, $label]) {
             if ($access->can_manage($companyid, $operation)) {

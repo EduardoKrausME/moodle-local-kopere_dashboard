@@ -37,8 +37,15 @@ $service = new certificate_service();
 if (in_array($action, ["view", "download"], true)) {
     $file = $service->file($id, $catalogid, $issueid);
     // Never reveal the issuer verification code in the suggested filename.
-    send_stored_file($file, 0, 0, $action === "download",
-        ["filename" => "certificate-" . $issueid . ".pdf", "cacheability" => "private"]);
+    \core\session\manager::write_close();
+    $disposition = $action === "download" ? "attachment" : "inline";
+    header("Content-Type: application/pdf");
+    header("Content-Disposition: " . $disposition . "; filename=\"certificate-" . $issueid . ".pdf\"");
+    header("Cache-Control: private, no-store, max-age=0");
+    header("Pragma: no-cache");
+    header("Expires: 0");
+    header("X-Content-Type-Options: nosniff");
+    $file->readfile();
     exit;
 }
 if ($action !== "") {

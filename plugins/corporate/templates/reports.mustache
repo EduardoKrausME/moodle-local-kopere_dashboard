@@ -1,0 +1,13 @@
+{{!
+    @template koperedashboard_corporate/reports
+    Example context (json):
+    {"company":"Example","reports":[{"name":"Report","url":"/"}]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}corporatereports, koperedashboard_corporate{{/str}} — {{company}}</h2>
+    <a href="{{{dashboardurl}}}">{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</a>
+    <div class="row g-3 mt-2">
+        {{#reports}}<div class="col-12 col-md-6 col-lg-4"><a class="card card-body h-100" href="{{{url}}}">{{name}}</a></div>{{/reports}}
+    </div>
+    {{^reports}}<p>{{#str}}dashboard_nopermissions, koperedashboard_corporate{{/str}}</p>{{/reports}}
+</section>

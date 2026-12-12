@@ -91,17 +91,53 @@ final class certificate_service {
         if (!$result["available"]) {
             return $result;
         }
+        $people = [];
+        $courseids = [];
+        foreach ($this->issued_rows($companyid, $catalogid, $classid, $query, $from, $until, max(0, $offset), 25) as $entry) {
+            $people[$entry["userid"]] = true;
+            $courseids[$entry["row"]["catalogid"]] = true;
+            if ($result["total"] >= $offset && count($result["rows"]) < 25) {
+                $result["rows"][] = $entry["row"];
+            }
+            $result["total"]++;
+        }
+        $result["people"] = count($people);
+        $result["coursecount"] = count($courseids);
+        return $result;
+    }
+
+    /**
+     * Stream authorized certificate display records for reuse by reports.
+     *
+     * @param int $companyid Company.
+     * @param int $catalogid Course filter.
+     * @param int $classid Class filter.
+     * @param string $query Name filter.
+     * @param int $from Inclusive time.
+     * @param int $until Exclusive time.
+     * @param int $fileoffset First row requiring document lookup.
+     * @param int $filelimit Number of document lookups; zero means unlimited.
+     * @return iterable
+     */
+    public function issued_rows(int $companyid, int $catalogid, int $classid, string $query, int $from, int $until,
+            int $fileoffset = 0, int $filelimit = 0): iterable {
+        (new company_access())->require_permission($companyid, "viewcertificates");
+        if ($from < 0 || $until < 0 || ($until && $until <= $from) || ($classid && !$catalogid)) {
+            throw new moodle_exception("invalidfield", "koperedashboard_corporate");
+        }
+        if (!$this->issuer->available()) {
+            return;
+        }
         $courses = $this->courses($companyid);
         if ($catalogid && !isset($courses[$catalogid])) {
             throw new moodle_exception("accessdenied", "koperedashboard_corporate");
         }
         $selected = $catalogid ? [$catalogid => $courses[$catalogid]] : $courses;
         $repo = new progress_repository("viewcertificates");
-        $people = [];
+        $index = 0;
         foreach ($selected as $link => $course) {
             $cmids = array_keys($this->issuer->activities((int)$course->id));
-            $hasissues = false;
-            for ($start = 0; ; $start += 25) {
+            for ($start = 0;; $start += 25) {
                 $batch = $repo->participants($companyid, $link, $classid, $query, $start);
                 if (!$batch["records"]) {
                     break;
@@ -114,21 +150,16 @@ final class certificate_service {
                     if (!isset($participants[$issue->userid]) || !$this->issuer->permits($issue, (int)$course->id)) {
                         continue;
                     }
-                    $hasissues = true;
-                    $people[$issue->userid] = true;
-                    if ($result["total"] >= $offset && count($result["rows"]) < 25) {
-                        $result["rows"][] = $this->row($issue, $participants[$issue->userid], $course, $link);
-                    }
-                    $result["total"]++;
+                    $checkfile = !$filelimit || ($index >= $fileoffset && $index < $fileoffset + $filelimit);
+                    $index++;
+                    yield ["userid" => (int)$issue->userid,
+                        "row" => $this->row($issue, $participants[$issue->userid], $course, $link, $checkfile)];
                 }
                 if (count($batch["records"]) < 25) {
                     break;
                 }
             }
-            $result["coursecount"] += (int)$hasissues;
         }
-        $result["people"] = count($people);
-        return $result;
     }
 
     /**
@@ -185,15 +216,17 @@ final class certificate_service {
      * @param \stdClass $participant Participant.
      * @param \stdClass $course Course.
      * @param int $catalogid Catalogue.
+     * @param bool $checkfile Whether this row needs a document lookup.
      * @return array
      */
-    private function row(\stdClass $issue, \stdClass $participant, \stdClass $course, int $catalogid): array {
+    private function row(\stdClass $issue, \stdClass $participant, \stdClass $course, int $catalogid,
+            bool $checkfile = true): array {
         $context = context_course::instance($course->id);
         return ["issueid" => (int)$issue->id, "catalogid" => $catalogid,
             "name" => fullname($participant, has_capability("moodle/site:viewfullnames", $context)),
             "course" => format_string($course->fullname, true, ["context" => $context]),
             "classname" => $participant->classname, "certificate" => format_string($issue->name, true,
                 ["context" => \context_module::instance($issue->cmid)]),
-            "issued" => userdate($issue->timecreated), "hasfile" => $this->issuer->document($issue) !== null];
+            "issued" => userdate($issue->timecreated), "hasfile" => $checkfile && $this->issuer->document($issue) !== null];
     }
 }

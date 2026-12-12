@@ -114,7 +114,7 @@ final class progress_service {
         $now = time();
         foreach ($links as $link) {
             $course = $repo->course($companyid, $link);
-            for ($offset = 0; ; $offset += 25) {
+            for ($offset = 0;; $offset += 25) {
                 $batch = $repo->participants($companyid, $link, $classid, $query, $offset)["records"];
                 foreach ($batch as $participant) {
                     if (++$scanned > 250) {

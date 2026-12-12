@@ -107,6 +107,8 @@ $content = $OUTPUT->render_from_template("koperedashboard_corporate/company", [
     "progressurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/progress.php", ["id" => $id]),
     "canviewcertificates" => $access->can_manage($id, "viewcertificates"),
     "certificatesurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/certificates.php", ["id" => $id]),
+    "canviewreports" => (bool)(new \koperedashboard_corporate\report\registry())->options($id),
+    "reportsurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/reports.php", ["id" => $id]),
     "dashboardurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/dashboard.php", ["companyid" => $id]),
     "canedit" => $access->can_manage($id, "managecompanies"),
     "canstatus" => $access->can_create(),
