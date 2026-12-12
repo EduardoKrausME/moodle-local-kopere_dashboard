@@ -54,6 +54,12 @@ final class enrolment_consistency {
             $native = new enrolment_instance();
             $instance = $native->checked($mapping, (int)$course->id);
             $native->user_record($binding, $mapping, $instance);
+            if (!$binding->status && $DB->record_exists("role_assignments", [
+                "userid" => $binding->userid, "contextid" => \context_course::instance($course->id)->id,
+                "roleid" => $mapping->roleid, "component" => "enrol_self", "itemid" => $instance->id,
+            ])) {
+                return "conflict";
+            }
             $class = $repo->class_record($companyid, $catalogid, (int)$binding->classid);
             $groups = new enrolment_group();
             $groups->require_group($class, (int)$course->id);

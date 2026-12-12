@@ -1,0 +1,33 @@
+{{!
+    @template koperedashboard_corporate/progress_user
+    Example context (json):
+    {"name":"Example","course":"Example","activities":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{name}} — {{course}}</h2>
+    <a href="{{{listurl}}}">{{#str}}academicprogress, koperedashboard_corporate{{/str}}</a>
+    <p>{{#str}}progress_scope, koperedashboard_corporate{{/str}}</p>
+    <dl class="row">
+        <dt class="col-md-6">{{#str}}classes, koperedashboard_corporate{{/str}}</dt><dd class="col-md-6">{{classname}}</dd>
+        <dt class="col-md-6">{{#str}}academicprogress, koperedashboard_corporate{{/str}}</dt>
+        <dd class="col-md-6">{{#hasprogress}}{{progress}}% ({{complete}} / {{tracked}})
+            <div class="progress" aria-hidden="true"><div class="progress-bar" style="width: {{progress}}%"></div></div>
+            {{/hasprogress}}{{^hasprogress}}{{#str}}progress_unavailable, koperedashboard_corporate{{/str}}{{/hasprogress}}</dd>
+        <dt class="col-md-6">{{#str}}progress_coursecomplete, koperedashboard_corporate{{/str}}</dt><dd class="col-md-6">{{completionlabel}}</dd>
+        <dt class="col-md-6">{{#str}}progress_lastaccess, koperedashboard_corporate{{/str}}</dt><dd class="col-md-6">{{accesslabel}}</dd>
+    </dl>
+    <h3>{{#str}}progress_activities, koperedashboard_corporate{{/str}}</h3>
+    <ul class="list-group">
+        {{#activities}}<li class="list-group-item">{{name}} —
+            {{#complete}}{{#str}}progress_completed, koperedashboard_corporate{{/str}}{{/complete}}
+            {{^complete}}{{#str}}progress_pending, koperedashboard_corporate{{/str}}{{/complete}}</li>{{/activities}}
+    </ul>
+    {{^activities}}<p>{{#str}}progress_noactivities, koperedashboard_corporate{{/str}}</p>{{/activities}}
+    {{#showgrades}}
+        <h3 class="mt-3">{{#str}}progress_grades, koperedashboard_corporate{{/str}}</h3>
+        <p>{{#str}}progress_gradescope, koperedashboard_corporate{{/str}}</p>
+        <ul class="list-group">{{#grades}}<li class="list-group-item">{{name}} — {{item}}:
+            {{#available}}{{value}}{{/available}}{{^available}}{{#str}}progress_nograde, koperedashboard_corporate{{/str}}{{/available}}</li>{{/grades}}</ul>
+        {{^grades}}<p>{{#str}}progress_nogrades, koperedashboard_corporate{{/str}}</p>{{/grades}}
+    {{/showgrades}}
+</section>

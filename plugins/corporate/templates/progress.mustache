@@ -1,0 +1,83 @@
+{{!
+    @template koperedashboard_corporate/progress
+    Example context (json):
+    {"company":"Example","hascourse":true,"rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}academicprogress, koperedashboard_corporate{{/str}} — {{company}}</h2>
+    <a href="{{{dashboardurl}}}">{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</a>
+    <p>{{#str}}progress_scope, koperedashboard_corporate{{/str}}</p>
+    <form method="get" action="{{searchurl}}" class="row g-2 my-3">
+        <input type="hidden" name="id" value="{{id}}">
+        <div class="col-12 col-md-6">
+            <label for="progress-course">{{#str}}course{{/str}}</label>
+            <select name="catalogid" id="progress-course" class="form-select">
+                {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-secondary">{{#str}}search{{/str}}</button>
+        </div>
+    </form>
+    {{^hascourse}}<p>{{#str}}progress_nocourses, koperedashboard_corporate{{/str}}</p>{{/hascourse}}
+    {{#hascourse}}
+        <form method="get" action="{{searchurl}}" class="row g-2 my-3">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="catalogid" value="{{catalogid}}">
+            <div class="col-12 col-md-4">
+                <label for="progress-class">{{#str}}classes, koperedashboard_corporate{{/str}}</label>
+                <select name="classid" id="progress-class" class="form-select">
+                    <option value="0" {{#allclasses}}selected{{/allclasses}}>{{#str}}all{{/str}}</option>
+                    {{#classes}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/classes}}
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="progress-query">{{#str}}search{{/str}}</label>
+                <input name="q" id="progress-query" class="form-control" value="{{q}}">
+            </div>
+            <div class="col-12 col-md-2">
+                <label for="progress-days">{{#str}}progress_days, koperedashboard_corporate{{/str}}</label>
+                <select id="progress-days" name="days" class="form-select">
+                    <option value="7" {{#days7}}selected{{/days7}}>7</option>
+                    <option value="30" {{#days30}}selected{{/days30}}>30</option>
+                    <option value="90" {{#days90}}selected{{/days90}}>90</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-secondary">{{#str}}search{{/str}}</button>
+            </div>
+        </form>
+        <p>{{#str}}progress_total, koperedashboard_corporate{{/str}}: {{total}}</p>
+        {{#summary}}
+            <h3>{{#str}}progress_pagesummary, koperedashboard_corporate{{/str}} ({{pagesize}})</h3>
+            <dl class="row">
+                <dt class="col-md-8">{{#str}}progress_average, koperedashboard_corporate{{/str}}</dt>
+                <dd class="col-md-4">{{#hasaverage}}{{average}}%{{/hasaverage}}{{^hasaverage}}{{#str}}progress_unavailable, koperedashboard_corporate{{/str}}{{/hasaverage}} ({{measured}})</dd>
+                <dt class="col-md-8">{{#str}}progress_coursecomplete, koperedashboard_corporate{{/str}}</dt>
+                <dd class="col-md-4">{{complete}} / {{completionknown}}</dd>
+                <dt class="col-md-8">{{#str}}progress_inactive, koperedashboard_corporate{{/str}}</dt>
+                <dd class="col-md-4">{{inactive}} / {{accessknown}}</dd>
+            </dl>
+        {{/summary}}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr>
+                    <th scope="col">{{#str}}name, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}classes, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}academicprogress, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}progress_coursecomplete, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}progress_lastaccess, koperedashboard_corporate{{/str}}</th>
+                </tr></thead>
+                <tbody>{{#rows}}
+                    <tr><td><a href="{{{url}}}">{{name}}</a></td><td>{{classname}}</td>
+                        <td>{{#hasprogress}}{{progress}}% ({{complete}} / {{tracked}})
+                            <div class="progress" aria-hidden="true"><div class="progress-bar" style="width: {{progress}}%"></div></div>
+                            {{/hasprogress}}{{^hasprogress}}{{#str}}progress_unavailable, koperedashboard_corporate{{/str}}{{/hasprogress}}</td>
+                        <td>{{completionlabel}}</td><td>{{accesslabel}}</td></tr>
+                {{/rows}}</tbody>
+            </table>
+        </div>
+        {{^rows}}<p>{{#str}}progress_noparticipants, koperedashboard_corporate{{/str}}</p>{{/rows}}
+        {{{paging}}}
+    {{/hascourse}}
+</section>

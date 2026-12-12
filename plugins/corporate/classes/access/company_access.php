@@ -67,6 +67,12 @@ final class company_access {
     /** Capability for scoped corporate enrolment management. */
     public const MANAGE_ENROLMENTS = "koperedashboard/corporate:manageenrolments";
 
+    /** Capability for reading academic progress. */
+    public const VIEW_PROGRESS = "koperedashboard/corporate:viewprogress";
+
+    /** Capability for reading authorized grades. */
+    public const VIEW_GRADES = "koperedashboard/corporate:viewgrades";
+
     /**
      * Check the current session and the module entry capability.
      *
@@ -227,6 +233,8 @@ final class company_access {
             "managelicenses" => self::MANAGE_LICENSES,
             "manageclasses" => self::MANAGE_CLASSES,
             "manageenrolments" => self::MANAGE_ENROLMENTS,
+            "viewprogress" => self::VIEW_PROGRESS,
+            "viewgrades" => self::VIEW_GRADES,
         ];
     }
 }
