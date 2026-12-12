@@ -165,7 +165,7 @@ final class class_service_test extends advanced_testcase {
             ]);
         }
         $this->setUser($actor);
-        $this->expectException(\required_capability_exception::class);
+        $this->expectException(\moodle_exception::class);
         (new class_service())->save($company, $catalog, 0, $this->terms(), 0);
     }
 

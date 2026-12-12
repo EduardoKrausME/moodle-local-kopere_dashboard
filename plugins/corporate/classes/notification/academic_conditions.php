@@ -69,7 +69,16 @@ final class academic_conditions {
                 $restricted = true;
                 continue;
             }
-            if ((int)$completion->get_data($cm, true, $userid)->completionstate === COMPLETION_INCOMPLETE) {
+            if (!\koperedashboard_corporate\service\completion_visibility::allowed($cm, $userid)) {
+                $restricted = true;
+                continue;
+            }
+            $state = (int)$completion->get_data($cm, false, $userid)->completionstate;
+            if ($state === COMPLETION_COMPLETE_FAIL_HIDDEN) {
+                $restricted = true;
+                continue;
+            }
+            if ($state === COMPLETION_INCOMPLETE) {
                 $pending = true;
             }
         }

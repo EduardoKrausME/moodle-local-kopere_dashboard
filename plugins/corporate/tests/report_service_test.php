@@ -35,6 +35,7 @@ use koperedashboard_corporate\service\report_service;
  * Verify report scope, column selection and spreadsheet protection.
  *
  * @covers \koperedashboard_corporate\service\report_service
+ * @covers \koperedashboard_corporate\export\private_download
  * @covers \koperedashboard_corporate\report\registry
  * @covers \koperedashboard_corporate\export\report_exporter
  * @covers \koperedashboard_corporate\export\certificate_archive
@@ -211,4 +212,17 @@ final class report_service_test extends advanced_testcase {
         $this->expectException(\moodle_exception::class);
         \koperedashboard_corporate\report\columns::cell(str_repeat("x", 1025));
     }
+
+    /**
+     * Only a generated report in this request can be delivered.
+     */
+    public function test_private_download_path(): void {
+        $path = make_request_directory() . "/corporate-report.csv";
+        file_put_contents($path, "fixture");
+        $this->assertSame(realpath($path),
+            \koperedashboard_corporate\export\private_download::validate($path, "corporate-report.csv"));
+        $this->expectException(\moodle_exception::class);
+        \koperedashboard_corporate\export\private_download::validate($path, "corporate-report.pdf");
+    }
+
 }

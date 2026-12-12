@@ -25,6 +25,7 @@
 namespace koperedashboard_corporate\service;
 
 use context_course;
+use koperedashboard_corporate\access\operational_access;
 use moodle_exception;
 use stdClass;
 
@@ -41,6 +42,9 @@ final class enrolment_instance {
     public function require_native(int $courseid): int {
         global $DB;
         $context = context_course::instance($courseid);
+        if (!operational_access::allowed($courseid, "manageenrolments")) {
+            throw new moodle_exception("accessdenied", "koperedashboard_corporate");
+        }
         foreach (["moodle/course:enrolconfig", "enrol/self:config", "enrol/self:manage",
                 "moodle/course:managegroups", "moodle/role:assign"] as $capability) {
             require_capability($capability, $context);
@@ -135,10 +139,11 @@ final class enrolment_instance {
         if (!$record || (int)$record->status !== $status || (int)$record->timestart !== 0 || (int)$record->timeend !== 0) {
             throw new moodle_exception("corporateenrolconflict", "koperedashboard_corporate");
         }
-        if ($binding->status && !$DB->record_exists("role_assignments", [
+        $hasrole = $DB->record_exists("role_assignments", [
             "userid" => $binding->userid, "contextid" => context_course::instance($instance->courseid)->id,
             "roleid" => $mapping->roleid, "component" => "enrol_self", "itemid" => $instance->id,
-        ])) {
+        ]);
+        if ($hasrole !== (bool)$binding->status) {
             throw new moodle_exception("corporateenrolconflict", "koperedashboard_corporate");
         }
         return $record;

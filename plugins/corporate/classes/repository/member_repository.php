@@ -45,7 +45,7 @@ final class member_repository {
                FROM {koperedashboard_corp_member} m
                JOIN {user} u ON u.id = m.userid
               WHERE m.companyid = :companyid AND m.userid = :userid
-                AND m.status = :status AND u.deleted = 0 AND u.suspended = 0",
+                AND m.status = :status AND u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1",
             ["companyid" => $companyid, "userid" => $userid, "status" => 1]
         );
     }

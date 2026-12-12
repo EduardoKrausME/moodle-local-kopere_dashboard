@@ -42,7 +42,9 @@ final class academic_visibility {
     public function activity(cm_info $actorcm, cm_info $studentcm, int $userid): bool {
         global $CFG;
         require_once($CFG->dirroot . "/group/lib.php");
-        if (!$actorcm->uservisible || !$studentcm->uservisible || !$actorcm->visible || !$studentcm->visible) {
+        if ($actorcm->id !== $studentcm->id || $actorcm->course !== $studentcm->course
+                || $actorcm->deletioninprogress || $studentcm->deletioninprogress
+                || !$actorcm->uservisible || !$studentcm->uservisible || !$actorcm->visible || !$studentcm->visible) {
             return false;
         }
         if (groups_get_activity_groupmode($actorcm) !== SEPARATEGROUPS

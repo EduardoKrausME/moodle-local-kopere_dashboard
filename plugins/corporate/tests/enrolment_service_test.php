@@ -36,6 +36,10 @@ use koperedashboard_corporate\service\member_service;
  * Verify allocation, native enrolment ownership and preservation.
  *
  * @covers \koperedashboard_corporate\service\enrolment_service
+ * @covers \koperedashboard_corporate\access\operational_access
+ * @covers \koperedashboard_corporate\repository\enrolment_repository
+ * @covers \koperedashboard_corporate\service\dashboard_service
+ * @covers \koperedashboard_corporate\service\enrolment_instance
  */
 final class enrolment_service_test extends advanced_testcase {
     /**
@@ -194,5 +198,65 @@ final class enrolment_service_test extends advanced_testcase {
         }
         $this->assertEquals(0, $DB->count_records("koperedashboard_corp_alloc"));
         $this->assertEquals(0, $DB->count_records("koperedashboard_corp_enrolinst"));
+    }
+
+    /**
+     * Group-restricted managers cannot read whole-course totals or mutate enrolments.
+     */
+    public function test_native_group_scope(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot, $course] = $this->fixture();
+        $student = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$student], "enrol"));
+        $actor = $this->getDataGenerator()->create_user();
+        $role = $this->getDataGenerator()->create_role();
+        $system = \context_system::instance();
+        $context = \context_course::instance($course->id);
+        $caps = [
+            \koperedashboard_corporate\access\company_access::VIEW,
+            \koperedashboard_corporate\access\company_access::MANAGE_ENROLMENTS,
+            \koperedashboard_corporate\access\company_access::MANAGE_CLASSES,
+            "moodle/course:view", "moodle/category:viewcourselist", "moodle/course:managegroups",
+            "moodle/course:viewparticipants", "moodle/user:viewdetails", "moodle/site:accessallgroups",
+        ];
+        foreach ($caps as $capability) {
+            assign_capability($capability, CAP_ALLOW, $role, $system->id);
+        }
+        assign_capability("moodle/site:accessallgroups", CAP_PROHIBIT, $role, $context->id);
+        role_assign($role, $actor->id, $system->id);
+        foreach (["view", "manageenrolments", "manageclasses"] as $permission) {
+            $DB->insert_record("koperedashboard_corp_grant", (object)["companyid" => $company,
+                "userid" => $actor->id, "permission" => $permission, "status" => 1,
+                "timecreated" => time(), "timemodified" => time()]);
+        }
+        $this->setUser($actor);
+        $repo = new \koperedashboard_corporate\repository\enrolment_repository();
+        $this->assertFalse(\koperedashboard_corporate\access\operational_access::allowed(
+            (int)$course->id, "manageenrolments"));
+        $this->assertSame([], $repo->courses($company));
+        $snapshot = (new \koperedashboard_corporate\service\dashboard_service())->snapshot($company);
+        $this->assertArrayNotHasKey("classes", $snapshot);
+        $this->assertArrayNotHasKey("enrolments", $snapshot);
+        $this->assertArrayNotHasKey("checktotal", $snapshot);
+        $this->expectException(\moodle_exception::class);
+        $service->plan($company, $catalog, $b, [$student], "transfer");
+    }
+
+    /**
+     * A suspended binding with an externally reintroduced owned role must fail closed.
+     */
+    public function test_suspended_role_drift(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot, $course] = $this->fixture();
+        $student = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$student], "enrol"));
+        $service->confirm($service->plan($company, $catalog, 0, [$student], "suspend"));
+        $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["catalogid" => $catalog], "*", MUST_EXIST);
+        role_assign($mapping->roleid, $student, \context_course::instance($course->id)->id,
+            "enrol_self", $mapping->enrolid);
+        $this->expectException(\moodle_exception::class);
+        $service->plan($company, $catalog, $a, [$student], "enrol");
     }
 }

@@ -25,6 +25,7 @@
 namespace koperedashboard_corporate\repository;
 
 use koperedashboard_corporate\access\company_access;
+use koperedashboard_corporate\access\operational_access;
 use moodle_exception;
 use stdClass;
 
@@ -48,7 +49,8 @@ final class enrolment_repository {
             JOIN {koperedashboard_corp_company} co ON co.id = l.companyid
             WHERE l.id = :catalogid AND l.companyid = :companyid",
             ["catalogid" => $catalogid, "companyid" => $companyid]);
-        if (!$course || !(new catalog_repository())->visible($course)) {
+        if (!$course || !(new catalog_repository())->visible($course)
+                || !operational_access::allowed((int)$course->id, "manageenrolments")) {
             throw new moodle_exception("accessdenied", "koperedashboard_corporate");
         }
         return $course;
@@ -120,7 +122,8 @@ final class enrolment_repository {
         $result = [];
         try {
             foreach ($records as $course) {
-                if ((new catalog_repository())->visible($course)) {
+                if ((new catalog_repository())->visible($course)
+                        && operational_access::allowed((int)$course->id, "manageenrolments")) {
                     $result[$course->linkid] = format_string($course->fullname, true,
                         ["context" => \context_course::instance($course->id)]);
                 }

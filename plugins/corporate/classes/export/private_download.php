@@ -37,6 +37,7 @@ final class private_download {
     public static function send(string $path, string $filename): void {
         global $CFG;
         require_once($CFG->libdir . "/filelib.php");
+        $path = self::validate($path, $filename);
         \core_shutdown_manager::register_function("send_temp_file_finished", [$path]);
         \core\session\manager::write_close();
         header("Content-Type: " . get_mimetype_for_sending($filename));
@@ -52,5 +53,24 @@ final class private_download {
                 unlink($path);
             }
         }
+    }
+
+    /**
+     * Validate the generated file before delivery.
+     *
+     * @param string $path Generated path.
+     * @param string $filename Download filename.
+     * @return string Canonical file path.
+     */
+    public static function validate(string $path, string $filename): string {
+        $directory = realpath(get_request_storage_directory());
+        $actual = realpath($path);
+        if (!$directory || !$actual || dirname(dirname($actual)) !== $directory
+                || is_link($path) || is_link(dirname($path)) || !is_file($actual)
+                || !in_array($filename, ["corporate-report.csv", "corporate-report.xlsx", "corporate-report.pdf",
+                    "corporate-certificates.zip"], true) || basename($actual) !== $filename) {
+            throw new \moodle_exception("accessdenied", "koperedashboard_corporate");
+        }
+        return $actual;
     }
 }

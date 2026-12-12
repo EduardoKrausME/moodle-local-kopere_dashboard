@@ -38,6 +38,7 @@ use koperedashboard_corporate\service\progress_service;
  *
  * @covers \koperedashboard_corporate\service\progress_service
  * @covers \koperedashboard_corporate\service\academic_grade
+ * @covers \koperedashboard_corporate\service\completion_visibility
  * @covers \koperedashboard_corporate\repository\progress_repository
  */
 final class progress_service_test extends advanced_testcase {
@@ -190,5 +191,30 @@ final class progress_service_test extends advanced_testcase {
         $this->assertSame(1, $result["total"]);
         $this->assertSame(1, $service->consolidated($company, 0, 0, "", 30)["total"]);
         $this->assertSame(0, $service->consolidated($company, 0, 0, "not found", 30)["total"]);
+    }
+
+    /**
+     * Hidden grade-dependent completion cannot be inferred from the progress denominator.
+     */
+    public function test_hidden_grade_completion(): void {
+        global $CFG;
+        require_once($CFG->libdir . "/completionlib.php");
+        require_once($CFG->libdir . "/gradelib.php");
+        [$company, $catalog, $class, $course, $user] = $this->fixture();
+        $assign = $this->getDataGenerator()->create_module("assign", [
+            "course" => $course->id, "grade" => 100, "completion" => COMPLETION_TRACKING_AUTOMATIC,
+            "completiongradeitemnumber" => 0,
+        ]);
+        $item = \grade_item::fetch(["courseid" => $course->id, "itemtype" => "mod",
+            "itemmodule" => "assign", "iteminstance" => $assign->id, "itemnumber" => 0]);
+        $cm = get_fast_modinfo($course->id)->get_cm($assign->cmid);
+        $this->assertNotNull($cm->completiongradeitemnumber);
+        $item->set_hidden(1);
+        $this->assertFalse(\koperedashboard_corporate\service\completion_visibility::allowed($cm, (int)$user->id));
+        $row = (new progress_service())->individual($company, $catalog, (int)$user->id);
+        $this->assertNull($row["progress"]);
+        $this->assertNull($row["coursecomplete"]);
+        $this->assertSame([], $row["activities"]);
+        $this->assertSame([], $row["grades"]);
     }
 }

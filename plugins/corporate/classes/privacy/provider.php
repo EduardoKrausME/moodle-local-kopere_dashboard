@@ -249,6 +249,7 @@ final class provider implements
         }
         (new \koperedashboard_corporate\service\member_service())->locked(static function() use ($DB) {
             enrolment_erasure::erase(null);
+            membership_erasure::erase(null);
             $DB->delete_records("koperedashboard_corp_notice");
             $DB->delete_records_select("koperedashboard_corp_order", "status IN (0, 1) AND licenseid IS NULL AND lastcheck = 0");
             $DB->set_field_select("koperedashboard_corp_order", "userid", null, "userid IS NOT NULL");
@@ -283,6 +284,7 @@ final class provider implements
         }
         (new \koperedashboard_corporate\service\member_service())->locked(static function() use ($DB, $userids) {
             enrolment_erasure::erase($userids);
+            membership_erasure::erase($userids);
             $DB->delete_records_list("koperedashboard_corp_notice", "userid", $userids);
             [$buyersql, $buyerparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, "buyer");
             $DB->delete_records_select("koperedashboard_corp_order",

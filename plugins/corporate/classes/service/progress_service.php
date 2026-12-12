@@ -202,9 +202,17 @@ final class progress_service {
             if (!$enabled || !$completion->is_enabled($cm)) {
                 continue;
             }
+            if (!completion_visibility::allowed($cm, $userid)) {
+                $restricted = true;
+                continue;
+            }
             $data = $completion->get_data($cm, false, $userid);
+            if ((int)$data->completionstate === COMPLETION_COMPLETE_FAIL_HIDDEN) {
+                $restricted = true;
+                continue;
+            }
             $done = in_array((int)$data->completionstate,
-                [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS, COMPLETION_COMPLETE_FAIL, COMPLETION_COMPLETE_FAIL_HIDDEN], true);
+                [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS, COMPLETION_COMPLETE_FAIL], true);
             $tracked++;
             $complete += (int)$done;
             if ($detail) {

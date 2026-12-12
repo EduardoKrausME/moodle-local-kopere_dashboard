@@ -57,4 +57,22 @@ final class import_service_test extends advanced_testcase {
         $this->assertTrue($DB->record_exists("koperedashboard_corp_member",
             ["companyid" => $companyid, "userid" => $user->id, "status" => 1]));
     }
+
+    /**
+     * Direct callers must respect the same batch limit as the CSV parser.
+     */
+    public function test_direct_plan_row_limit(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $company = $DB->insert_record("koperedashboard_corp_company", (object)[
+            "name" => "Example", "idnumber" => "LIMIT", "status" => 1,
+            "timecreated" => time(), "timemodified" => time(),
+        ]);
+        $row = ["username" => "fixture", "firstname" => "First", "lastname" => "Last",
+            "email" => "fixture@example.test"];
+        $this->expectException(\moodle_exception::class);
+        (new import_service())->plan((int)$company, array_fill(0, 101, $row));
+    }
+
 }

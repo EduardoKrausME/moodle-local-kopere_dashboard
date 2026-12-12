@@ -90,10 +90,17 @@ final class import_service {
     public function plan(int $companyid, array $rows): array {
         global $CFG, $DB;
         $this->require_import($companyid);
+        if (!$rows || count($rows) > 100) {
+            throw new moodle_exception("invalidcsv", "koperedashboard_corporate");
+        }
         $result = [];
         $names = [];
         $emails = [];
         foreach ($rows as $row) {
+            if (!is_array($row) || array_keys($row) !== ["username", "firstname", "lastname", "email"]
+                    || count(array_filter($row, "is_string")) !== 4) {
+                throw new moodle_exception("invalidcsv", "koperedashboard_corporate");
+            }
             $username = $row["username"];
             $email = \core_text::strtolower($row["email"]);
             $action = "create";

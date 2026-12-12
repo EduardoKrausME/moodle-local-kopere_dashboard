@@ -49,7 +49,12 @@ final class notification_repository {
     public function configurations(int $companyid): array {
         global $DB;
         (new company_access())->require_permission($companyid, "managenotifications");
-        return $DB->get_records("koperedashboard_corp_notify", ["companyid" => $companyid], "rulekey ASC");
+        $access = new company_access();
+        $records = $DB->get_records("koperedashboard_corp_notify", ["companyid" => $companyid], "rulekey ASC");
+        return array_filter($records, static function($record) use ($access, $companyid) {
+            $definition = \koperedashboard_corporate\notification\rules::DEFINITIONS[$record->rulekey] ?? null;
+            return $definition && $access->can_manage($companyid, $definition[0]);
+        });
     }
 
     /**

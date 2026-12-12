@@ -25,6 +25,7 @@
 namespace koperedashboard_corporate\service;
 
 use koperedashboard_corporate\access\company_access;
+use koperedashboard_corporate\access\operational_access;
 use koperedashboard_corporate\repository\company_repository;
 use koperedashboard_corporate\repository\dashboard_repository;
 use moodle_exception;
@@ -66,10 +67,17 @@ final class dashboard_service {
                 return (int)$course->linkstatus === 1;
             }));
         }
-        if ($access->can_manage($companyid, "manageclasses")) {
+        $classlinks = array_filter($selected, static function($course) {
+            return operational_access::allowed((int)$course->id, "manageclasses");
+        });
+        $enrollinks = array_filter($selected, static function($course) {
+            return operational_access::allowed((int)$course->id, "manageenrolments");
+        });
+        // Suppress whole-selection totals when any selected course is outside the native administrative scope.
+        if ($access->can_manage($companyid, "manageclasses") && count($classlinks) === count($selected)) {
             $result["classes"] = array_sum($repo->counts($companyid, $links, "class"));
         }
-        if ($access->can_manage($companyid, "manageenrolments")) {
+        if ($access->can_manage($companyid, "manageenrolments") && count($enrollinks) === count($selected)) {
             $result["enrolments"] = $repo->counts($companyid, $links, "enrol");
             $sample = $repo->sample($companyid, $links);
             $checker = new enrolment_consistency();

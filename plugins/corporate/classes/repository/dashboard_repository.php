@@ -25,6 +25,7 @@
 namespace koperedashboard_corporate\repository;
 
 use koperedashboard_corporate\access\company_access;
+use koperedashboard_corporate\access\operational_access;
 
 /**
  * Aggregate only records in a previously authorized company and visible catalogue.
@@ -96,7 +97,7 @@ final class dashboard_repository {
         }
         (new company_access())->require_permission($companyid, $operations[$kind]);
         $result = [];
-        foreach ($this->chunks($companyid, $links) as $chunk) {
+        foreach ($this->chunks($companyid, $links, $operations[$kind]) as $chunk) {
             [$in, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, "link");
             $table = "koperedashboard_corp_" . $kind;
             $sql = "SELECT catalogid, COUNT(1) AS total FROM {{$table}}
@@ -178,7 +179,7 @@ final class dashboard_repository {
         (new company_access())->require_permission($companyid, "manageenrolments");
         $rows = [];
         $total = 0;
-        foreach ($this->chunks($companyid, $links) as $chunk) {
+        foreach ($this->chunks($companyid, $links, "manageenrolments") as $chunk) {
             [$in, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, "samplelink");
             $where = "companyid = :companyid AND catalogid $in";
             $params += ["companyid" => $companyid];
@@ -197,10 +198,17 @@ final class dashboard_repository {
      *
      * @param int $companyid Company.
      * @param array $links Requested link IDs.
+     * @param string $operation Optional full-course native authorization.
      * @return array
      */
-    private function chunks(int $companyid, array $links): array {
-        $visible = array_keys($this->courses($companyid));
+    private function chunks(int $companyid, array $links, string $operation = ""): array {
+        $courses = $this->courses($companyid);
+        if ($operation !== "") {
+            $courses = array_filter($courses, static function($course) use ($operation) {
+                return operational_access::allowed((int)$course->id, $operation);
+            });
+        }
+        $visible = array_keys($courses);
         $allowed = array_values(array_intersect($visible, array_map("intval", $links)));
         return array_chunk($allowed, 500);
     }
