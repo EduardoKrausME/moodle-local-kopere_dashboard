@@ -26,7 +26,9 @@ namespace koperedashboard_corporate;
 
 use koperedashboard_corporate\access\company_access;
 
-/** Permission management integration. */
+/**
+ * Permission management integration.
+ */
 final class capabilities_provider {
     /**
      * Return the supported Moodle capabilities.
@@ -38,6 +40,10 @@ final class capabilities_provider {
             company_access::VIEW => [
                 "name" => get_string("cap_view", "koperedashboard_corporate"),
                 "description" => get_string("cap_view_desc", "koperedashboard_corporate"),
+            ],
+            company_access::MANAGE_COMPANIES => [
+                "name" => get_string("cap_managecompanies", "koperedashboard_corporate"),
+                "description" => get_string("cap_managecompanies_desc", "koperedashboard_corporate"),
             ],
             company_access::MANAGE_ALL => [
                 "name" => get_string("cap_manageall", "koperedashboard_corporate"),

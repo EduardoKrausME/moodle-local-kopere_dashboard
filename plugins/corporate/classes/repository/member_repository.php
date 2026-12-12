@@ -26,7 +26,9 @@ namespace koperedashboard_corporate\repository;
 
 use koperedashboard_corporate\access\company_access;
 
-/** Scoped membership lookup; no mutation is exposed in stage one. */
+/**
+ * Scoped membership lookup; no mutation is exposed in stage one.
+ */
 final class member_repository {
     /**
      * Check an active membership in an authorized company.

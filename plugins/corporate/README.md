@@ -3,13 +3,13 @@
 Internal Kopere Dashboard subplugin, GPL v3 or later. Component: `koperedashboard_corporate`.
 Requires Moodle 4.5 LTS and the parent Dashboard build 2026120800 or newer.
 Install with the standard Moodle upgrade; no parent version change is required for the new subplugin.
-No public AJAX endpoints, write operations, automatic role assignments, payment integration or scheduled jobs are exposed.
+Stage 01 introduced no public AJAX endpoints, write operations, automatic role assignments, payment integration or scheduled jobs. Stage 02 adds company mutations and the native custom field configuration endpoints.
 
 ## Data and authorization
 
 - `koperedashboard_corp_company`: organisation metadata, unique internal identifier and optional unique native cohort association.
 - `koperedashboard_corp_member`: unique company/user relationship, status and lifecycle timestamps.
-- `koperedashboard_corp_grant`: unique company/user/permission relationship, independent of membership. Only the operation `view` is supported now.
+- `koperedashboard_corp_grant`: unique company/user/permission relationship, independent of membership. Stage 01 supported only `view`; stage 02 adds `managecompanies`.
 
 Status 1 means active; 0 means inactive. All relationship records reference existing Moodle entities. XMLDB keys describe relationships; service-layer checks remain required because Moodle does not enforce every foreign key across supported databases.
 
@@ -24,3 +24,8 @@ Use the parent layout and menu; no KPI is registered. The parent global audit se
 ## Validation
 
 Run Moodle PHPUnit for the component and the canonical validator in check mode. Existing CI includes older Moodle branches that are below this subplugin's minimum; do not change the parent or workflows without separate authorization.
+
+## Stage 02
+Company CRUD (no hard delete), scoped pagination, raster logos, native custom fields and events are provided. Only global corporate administrators with managecompanies can create or change status. Delegated edits require both capabilities and explicit grants. Contactuserid links personal contact and fiscal data to a Moodle user for privacy export/erasure; name and internal identifier must identify the organisation, and custom fields must not contain personal data. No CNPJ-specific restriction is imposed on international tax identifiers. Company status changes do not alter any Moodle account or enrolment. Custom field configuration is restricted to global administrators; embedded files are disabled. The original parent CI includes unsupported Moodle versions; no workflow change was made.
+
+Delegated administrators cannot change internal identifiers or contact subject linkage. Recent audit history is restricted to global corporate administrators. Historical audit entries contain only field names and company references, not contact values.

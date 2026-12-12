@@ -3,13 +3,13 @@
 Subplugin interno do Kopere Dashboard, GPL v3 ou posterior. Componente `koperedashboard_corporate`.
 Requer Moodle 4.5 LTS e Kopere Dashboard build 2026120800 ou superior.
 A instalação utiliza o upgrade nativo, sem alteração da versão do plugin principal.
-Não há endpoints externos, operações de escrita, atribuições automáticas de papéis, cobranças ou tarefas agendadas.
+Na etapa 01 não havia operações de escrita. A etapa 02 adiciona operações de empresas e configuração nativa de campos complementares. Não há atribuições automáticas de papéis, cobranças ou tarefas agendadas.
 
 ## Dados e autorização
 
 - `koperedashboard_corp_company`: dados institucionais, identificador interno único e referência opcional e única à coorte.
 - `koperedashboard_corp_member`: vínculo único entre empresa e usuário, situação e datas.
-- `koperedashboard_corp_grant`: autorização única por empresa, usuário e operação, independente do vínculo de colaborador. Apenas `view` é reconhecida inicialmente.
+- `koperedashboard_corp_grant`: autorização única por empresa, usuário e operação, independente do vínculo de colaborador. A etapa 01 reconhecia `view`; a etapa 02 acrescenta `managecompanies`.
 
 Status 1 representa ativo e 0 inativo. As chaves XMLDB descrevem relacionamentos; a validação no serviço continua obrigatória porque o Moodle não impõe todas as chaves estrangeiras em todos os bancos.
 
@@ -24,3 +24,8 @@ O módulo utiliza menu e layout do Dashboard, sem KPI global. A pesquisa de audi
 ## Validação
 
 Executar PHPUnit Moodle para o componente e o validador oficial em modo check. A CI existente contém versões anteriores ao requisito mínimo deste subplugin; não modificar o plugin principal ou workflows sem autorização separada.
+
+## Etapa 02
+Cadastro, edição, pesquisa paginada, logotipo raster protegido, campos complementares nativos e eventos. Somente administradores corporativos globais com managecompanies podem criar ou alterar situação. Edição delegada exige capabilities e autorizações explícitas. Contactuserid vincula os dados pessoais de contato e fiscais a um usuário Moodle para exportação e exclusão; nome e identificador interno devem identificar a organização e campos complementares não devem conter dados pessoais. A identificação fiscal é internacional, sem restrição exclusiva ao CNPJ. Alterar situação não modifica contas ou matrículas. Configuração de campos limitada ao administrador global e sem arquivos incorporados. A matriz CI original inclui versões não suportadas; workflows preservados.
+
+Gestores delegados não alteram identificadores internos nem vínculos de titular de contato. O histórico recente é restrito aos administradores corporativos globais e não registra valores pessoais.

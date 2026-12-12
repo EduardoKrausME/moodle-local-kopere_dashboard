@@ -32,7 +32,9 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
-/** Corporate relationship records are stored in the system context. */
+/**
+ * Corporate relationship records are stored in the system context.
+ */
 final class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\plugin\provider,
@@ -61,6 +63,16 @@ final class provider implements
             "timecreated" => "privacy:metadata:timecreated",
             "timemodified" => "privacy:metadata:timemodified",
         ], "privacy:metadata:grant");
+        $collection->add_database_table("koperedashboard_corp_company", [
+            "contactuserid" => "privacy:metadata:contactuserid",
+            "taxid" => "privacy:metadata:contactdata",
+            "email" => "privacy:metadata:contactdata",
+            "phone" => "privacy:metadata:contactdata",
+            "address" => "privacy:metadata:contactdata",
+            "city" => "privacy:metadata:contactdata",
+            "postcode" => "privacy:metadata:contactdata",
+        ], "privacy:metadata:company");
+        $collection->add_subsystem_link("core_customfield", [], "privacy:metadata:customfield");
         return $collection;
     }
 
@@ -74,7 +86,8 @@ final class provider implements
         global $DB;
         $list = new contextlist();
         if ($DB->record_exists("koperedashboard_corp_member", ["userid" => $userid])
-                || $DB->record_exists("koperedashboard_corp_grant", ["userid" => $userid])) {
+                || $DB->record_exists("koperedashboard_corp_grant", ["userid" => $userid])
+                || $DB->record_exists("koperedashboard_corp_company", ["contactuserid" => $userid])) {
             $list->add_system_context();
         }
         return $list;
@@ -91,6 +104,8 @@ final class provider implements
         }
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_member}", []);
         $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {koperedashboard_corp_grant}", []);
+        $userlist->add_from_sql("contactuserid",
+            "SELECT DISTINCT contactuserid FROM {koperedashboard_corp_company} WHERE contactuserid IS NOT NULL", []);
     }
 
     /**
@@ -111,7 +126,9 @@ final class provider implements
             "id, companyid, permission, status, timecreated, timemodified");
         writer::with_context($context)->export_data(
             [get_string("pluginname", "koperedashboard_corporate")],
-            (object)["memberships" => array_values($members), "grants" => array_values($grants)]
+            (object)["memberships" => array_values($members), "grants" => array_values($grants),
+                "contacts" => array_values($DB->get_records("koperedashboard_corp_company", ["contactuserid" => $userid],
+                    "id ASC", "id, taxid, email, phone, address, city, postcode"))]
         );
     }
 
@@ -139,6 +156,7 @@ final class provider implements
         $transaction = $DB->start_delegated_transaction();
         $DB->delete_records("koperedashboard_corp_grant");
         $DB->delete_records("koperedashboard_corp_member");
+        self::clear_contacts("contactuserid IS NOT NULL", []);
         $transaction->allow_commit();
     }
 
@@ -166,6 +184,22 @@ final class provider implements
         $transaction = $DB->start_delegated_transaction();
         $DB->delete_records_list("koperedashboard_corp_grant", "userid", $userids);
         $DB->delete_records_list("koperedashboard_corp_member", "userid", $userids);
+        [$sql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        self::clear_contacts("contactuserid " . $sql, $params);
         $transaction->allow_commit();
+    }
+
+    /**
+     * Remove personal contact details while preserving the legal entity and relationships.
+     *
+     * @param string $where Internal SQL condition.
+     * @param array $params SQL parameters.
+     */
+    private static function clear_contacts(string $where, array $params): void {
+        global $DB;
+        foreach (["taxid", "email", "phone", "address", "city", "postcode"] as $field) {
+            $DB->set_field_select("koperedashboard_corp_company", $field, null, $where, $params);
+        }
+        $DB->set_field_select("koperedashboard_corp_company", "contactuserid", null, $where, $params);
     }
 }

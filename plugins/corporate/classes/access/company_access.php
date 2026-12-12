@@ -30,13 +30,24 @@ use koperedashboard_corporate\repository\grant_repository;
 use local_kopere_dashboard\api\subplugin_manager;
 use moodle_exception;
 
-/** Enforces native capabilities and explicit company grants for the current session. */
+/**
+ * Enforces native capabilities and explicit company grants for the current session.
+ */
 final class company_access {
-    /** Entry capability. */
+    /**
+     * Entry capability.
+     */
     public const VIEW = "koperedashboard/corporate:view";
 
-    /** Explicit global corporate administration capability. */
+    /**
+
+     * Explicit global corporate administration capability.
+
+     */
     public const MANAGE_ALL = "koperedashboard/corporate:manageall";
+
+    /** Company administration capability. */
+    public const MANAGE_COMPANIES = "koperedashboard/corporate:managecompanies";
 
     /**
      * Check the current session and the module entry capability.
@@ -89,14 +100,23 @@ final class company_access {
     }
 
     /**
-     * Check a supported operation. Stage one deliberately exposes no write operations.
+     * Check a supported company operation.
      *
      * @param int $companyid Company identifier.
      * @param string $permission Operation key.
      * @return bool
      */
     public function can_manage(int $companyid, string $permission): bool {
-        return $permission === "view" && $this->can_access($companyid);
+        if ($permission === "view") {
+            return $this->can_access($companyid);
+        }
+        if ($permission !== "managecompanies" || !$this->can_access($companyid)) {
+            return false;
+        }
+        global $USER;
+        return has_capability(self::MANAGE_COMPANIES, context_system::instance())
+            && ($this->is_global_manager()
+                || (new grant_repository())->has_grant((int)$USER->id, $companyid, $permission));
     }
 
     /**
@@ -146,5 +166,23 @@ final class company_access {
         }
         // Grant records are not exposed to delegated managers in the foundation.
         return false;
+    }
+
+    /**
+     * Check whether the actor can create companies or configure shared fields.
+     *
+     * @return bool
+     */
+    public function can_create(): bool {
+        return $this->is_global_manager() && has_capability(self::MANAGE_COMPANIES, context_system::instance());
+    }
+
+    /**
+     * Require global corporate company administration.
+     */
+    public function require_create(): void {
+        if (!$this->can_create()) {
+            throw new moodle_exception("accessdenied", "koperedashboard_corporate");
+        }
     }
 }

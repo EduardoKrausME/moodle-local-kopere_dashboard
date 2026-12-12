@@ -1,0 +1,42 @@
+{{!
+    @template koperedashboard_corporate/companies
+    Example context (json):
+    {"rows":[],"q":"","allselected":true}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}companies, koperedashboard_corporate{{/str}}</h2>
+    {{#cancreate}}
+        <a class="btn btn-primary" href="{{createurl}}">{{#str}}newcompany, koperedashboard_corporate{{/str}}</a>
+        <a class="btn btn-secondary" href="{{fieldsurl}}">{{#str}}customfields, koperedashboard_corporate{{/str}}</a>
+    {{/cancreate}}
+    <form method="get" action="{{listurl}}" class="my-3">
+        <label for="corp-query">{{#str}}search{{/str}}</label>
+        <input class="form-control" id="corp-query" name="q" value="{{q}}">
+        <label for="corp-status">{{#str}}status, koperedashboard_corporate{{/str}}</label>
+        <select class="form-select" name="status" id="corp-status">
+            <option value="-1" {{#allselected}}selected{{/allselected}}>{{#str}}all{{/str}}</option>
+            <option value="1" {{#activeselected}}selected{{/activeselected}}>{{#str}}active, koperedashboard_corporate{{/str}}</option>
+            <option value="0" {{#inactiveselected}}selected{{/inactiveselected}}>{{#str}}inactive, koperedashboard_corporate{{/str}}</option>
+        </select>
+        <button type="submit" class="btn btn-secondary mt-2">{{#str}}search{{/str}}</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr>
+                <th scope="col">{{#str}}name, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}idnumber, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}status, koperedashboard_corporate{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#rows}}
+                    <tr><td><a href="{{url}}">{{name}}</a></td><td>{{idnumber}}</td><td>
+                        {{#active}}{{#str}}active, koperedashboard_corporate{{/str}}{{/active}}
+                        {{^active}}{{#str}}inactive, koperedashboard_corporate{{/str}}{{/active}}
+                    </td></tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    {{^rows}}<p>{{#str}}nocompanies, koperedashboard_corporate{{/str}}</p>{{/rows}}
+    {{{paging}}}
+</section>

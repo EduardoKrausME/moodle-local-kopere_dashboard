@@ -22,7 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined("MOODLE_INTERNAL") || die;
+defined('MOODLE_INTERNAL') || die;
 
 $capabilities = [
     "koperedashboard/corporate:view" => [
@@ -32,6 +32,12 @@ $capabilities = [
         "riskbitmask" => RISK_PERSONAL,
     ],
     "koperedashboard/corporate:manageall" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "archetypes" => [],
+        "riskbitmask" => RISK_PERSONAL | RISK_DATALOSS,
+    ],
+    "koperedashboard/corporate:managecompanies" => [
         "captype" => "write",
         "contextlevel" => CONTEXT_SYSTEM,
         "archetypes" => [],

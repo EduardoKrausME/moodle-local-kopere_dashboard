@@ -28,7 +28,9 @@ use context;
 use koperedashboard_corporate\access\company_access;
 use local_kopere_dashboard\api\subplugin_manager;
 
-/** Dashboard menu integration. */
+/**
+ * Dashboard menu integration.
+ */
 final class menu {
     /**
      * Return the menu definition only for an authorized dashboard actor.
@@ -49,6 +51,12 @@ final class menu {
                     "url" => "/local/kopere_dashboard/plugins/corporate/",
                     "icon" => "business",
                     "capability" => company_access::VIEW,
+                    "children" => [[
+                        "title" => get_string("companies", "koperedashboard_corporate"),
+                        "url" => "/local/kopere_dashboard/plugins/corporate/companies.php",
+                        "icon" => "business",
+                        "capability" => company_access::VIEW,
+                    ]],
                 ],
             ],
         ];

@@ -26,12 +26,20 @@ namespace koperedashboard_corporate\repository;
 
 use stdClass;
 
-/** Read-only company persistence for the foundation. */
+/**
+ * Company persistence and scoped search.
+ */
 final class company_repository {
-    /** Active company status. */
+    /**
+     * Active company status.
+     */
     public const ACTIVE = 1;
 
-    /** Inactive company status. */
+    /**
+
+     * Inactive company status.
+
+     */
     public const INACTIVE = 0;
 
     /**
@@ -54,7 +62,6 @@ final class company_repository {
      * Get identifiers for trusted global administration only.
      *
      * @return int[]
-     * @internal Use company_access rather than calling from a controller.
      */
     public function all_ids(): array {
         global $DB;
@@ -76,5 +83,48 @@ final class company_repository {
             $conditions["status"] = self::ACTIVE;
         }
         return $DB->get_record("koperedashboard_corp_company", $conditions, "*", MUST_EXIST);
+    }
+
+    /**
+     * Search company records directly within the current actor's scope.
+     *
+     * @param string $query Search term.
+     * @param int $status Status or -1 for all.
+     * @param int $offset Pagination offset.
+     * @param int $limit Page size.
+     * @return array
+     */
+    public function search(string $query, int $status, int $offset, int $limit): array {
+        global $DB, $USER;
+        $access = new \koperedashboard_corporate\access\company_access();
+        if (!$access->can_view()) {
+            throw new \moodle_exception("accessdenied", "koperedashboard_corporate");
+        }
+        $where = ["1 = 1"];
+        $params = [];
+        if (!$access->is_global_manager()) {
+            $where[] = "c.status = 1 AND EXISTS (
+                SELECT 1 FROM {koperedashboard_corp_grant} g
+                 WHERE g.companyid = c.id AND g.userid = :actor AND g.status = 1 AND g.permission = :grantpermission)";
+            $params["actor"] = $USER->id;
+            $params["grantpermission"] = "view";
+        }
+        if ($status === 0 || $status === 1) {
+            $where[] = "c.status = :status";
+            $params["status"] = $status;
+        }
+        if ($query !== "") {
+            $like = "%" . $DB->sql_like_escape($query) . "%";
+            $where[] = "(" . $DB->sql_like("c.name", ":name", false) . " OR "
+                . $DB->sql_like("c.idnumber", ":idnumber", false) . ")";
+            $params["name"] = $like;
+            $params["idnumber"] = $like;
+        }
+        $from = " FROM {koperedashboard_corp_company} c WHERE " . implode(" AND ", $where);
+        return [
+            "total" => $DB->count_records_sql("SELECT COUNT(1)" . $from, $params),
+            "records" => $DB->get_records_sql("SELECT c.id, c.name, c.idnumber, c.status, c.country" . $from
+                . " ORDER BY c.name, c.id", $params, max(0, $offset), min(100, max(1, $limit))),
+        ];
     }
 }

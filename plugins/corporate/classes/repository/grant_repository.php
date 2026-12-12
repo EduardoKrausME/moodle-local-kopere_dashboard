@@ -24,7 +24,9 @@
 
 namespace koperedashboard_corporate\repository;
 
-/** Internal authorization queries, never an external endpoint. */
+/**
+ * Internal authorization queries, never an external endpoint.
+ */
 final class grant_repository {
     /**
      * Find an active grant for an active company.
@@ -33,7 +35,6 @@ final class grant_repository {
      * @param int $companyid Company identifier.
      * @param string $permission Permission key.
      * @return bool
-     * @internal
      */
     public function has_grant(int $userid, int $companyid, string $permission): bool {
         global $DB;
@@ -59,7 +60,6 @@ final class grant_repository {
      * @param int $userid Actor identifier.
      * @param string $permission Permission key.
      * @return int[]
-     * @internal
      */
     public function company_ids(int $userid, string $permission): array {
         global $DB;

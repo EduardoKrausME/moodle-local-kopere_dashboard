@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Protected corporate landing page.
+ * Corporate landing page.
  *
  * @package    koperedashboard_corporate
  * @copyright  2026 Eduardo Kraus {@link https://eduardokraus.com}
@@ -23,28 +23,16 @@
  */
 
 use koperedashboard_corporate\access\company_access;
-use local_kopere_dashboard\output\layout;
 
 require_once(__DIR__ . "/../../../../config.php");
-
 require_login();
-$context = context_system::instance();
-require_capability(company_access::VIEW, $context);
 $access = new company_access();
 if (!$access->can_view()) {
     throw new moodle_exception("accessdenied", "koperedashboard_corporate");
 }
-$companyid = optional_param("companyid", 0, PARAM_INT);
-if ($companyid !== 0) {
-    $access->require_access($companyid);
+$id = optional_param("companyid", 0, PARAM_INT);
+if ($id) {
+    $access->require_access($id);
+    redirect(new moodle_url("/local/kopere_dashboard/plugins/corporate/company.php", ["id" => $id]));
 }
-
-$PAGE->set_context($context);
-$PAGE->set_url(new moodle_url("/local/kopere_dashboard/plugins/corporate/"));
-$PAGE->add_body_class("local-kopere_dashboard");
-$PAGE->set_title(get_string("pluginname", "koperedashboard_corporate"));
-
-$content = $OUTPUT->render_from_template("koperedashboard_corporate/index", [
-    "hascompanies" => !empty($access->get_allowed_company_ids()),
-]);
-layout::page_render($context, $content, true);
+redirect(new moodle_url("/local/kopere_dashboard/plugins/corporate/companies.php"));
