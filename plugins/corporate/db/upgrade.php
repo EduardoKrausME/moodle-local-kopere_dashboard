@@ -147,5 +147,38 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
 
         upgrade_plugin_savepoint(true, 2026121105, "koperedashboard", "corporate");
     }
+
+    if ($oldversion < 2026121106) {
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table("koperedashboard_corp_class");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("catalogid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("groupid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("groupmarker", XMLDB_TYPE_CHAR, "100", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("name", XMLDB_TYPE_CHAR, "160", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("idnumber", XMLDB_TYPE_CHAR, "40", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("description", XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field("capacity", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("timestart", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("timeend", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("status", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("revision", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
+        $table->add_key("catalogfk", XMLDB_KEY_FOREIGN, ["catalogid"], "koperedashboard_corp_course", ["id"]);
+        $table->add_key("groupfk", XMLDB_KEY_FOREIGN, ["groupid"], "groups", ["id"]);
+        $table->add_index("companycodeuniq", XMLDB_INDEX_UNIQUE, ["companyid", "catalogid", "idnumber"]);
+        $table->add_index("groupuniq", XMLDB_INDEX_UNIQUE, ["groupid"]);
+        $table->add_index("markeruniq", XMLDB_INDEX_UNIQUE, ["groupmarker"]);
+        $table->add_index("companystatus", XMLDB_INDEX_NOTUNIQUE, ["companyid", "status"]);
+        $table->add_index("catalogstatus", XMLDB_INDEX_NOTUNIQUE, ["catalogid", "status"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121106, "koperedashboard", "corporate");
+    }
     return true;
 }

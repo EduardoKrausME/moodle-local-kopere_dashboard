@@ -61,6 +61,9 @@ final class company_access {
     /** Capability for managing company licence lots. */
     public const MANAGE_LICENSES = "koperedashboard/corporate:managelicenses";
 
+    /** Capability for administering company classes. */
+    public const MANAGE_CLASSES = "koperedashboard/corporate:manageclasses";
+
     /**
      * Check the current session and the module entry capability.
      *
@@ -219,6 +222,7 @@ final class company_access {
             "manageusers" => self::MANAGE_USERS,
             "managecatalog" => self::MANAGE_CATALOG,
             "managelicenses" => self::MANAGE_LICENSES,
+            "manageclasses" => self::MANAGE_CLASSES,
         ];
     }
 }

@@ -99,6 +99,8 @@ $content = $OUTPUT->render_from_template("koperedashboard_corporate/company", [
     "catalogurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/catalog.php", ["id" => $id]),
     "canmanagelicenses" => $access->can_manage($id, "managelicenses"),
     "licensesurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/licenses.php", ["id" => $id]),
+    "canmanageclasses" => $access->can_manage($id, "manageclasses"),
+    "classesurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/classes.php", ["id" => $id]),
     "canedit" => $access->can_manage($id, "managecompanies"),
     "canstatus" => $access->can_create(),
     "sesskey" => sesskey(),

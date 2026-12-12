@@ -181,5 +181,37 @@
                 <INDEX NAME="licensetime" UNIQUE="false" FIELDS="licenseid,timecreated"/>
             </INDEXES>
         </TABLE>
+        <TABLE NAME="koperedashboard_corp_class" COMMENT="Corporate classes and their owned Moodle groups.">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="companyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="catalogid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="groupmarker" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="name" TYPE="char" LENGTH="160" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="idnumber" TYPE="char" LENGTH="40" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="capacity" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="timestart" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="timeend" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="status" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+                <FIELD NAME="revision" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
+                <KEY NAME="catalogfk" TYPE="foreign" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
+                <KEY NAME="groupfk" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="companycodeuniq" UNIQUE="true" FIELDS="companyid,catalogid,idnumber"/>
+                <INDEX NAME="groupuniq" UNIQUE="true" FIELDS="groupid"/>
+                <INDEX NAME="markeruniq" UNIQUE="true" FIELDS="groupmarker"/>
+                <INDEX NAME="companystatus" UNIQUE="false" FIELDS="companyid,status"/>
+                <INDEX NAME="catalogstatus" UNIQUE="false" FIELDS="catalogid,status"/>
+            </INDEXES>
+        </TABLE>
     </TABLES>
 </XMLDB>

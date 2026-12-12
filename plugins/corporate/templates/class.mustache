@@ -1,0 +1,23 @@
+{{!
+    @template koperedashboard_corporate/class
+    Example context (json):
+    {"name":"Example"}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{name}}</h2>
+    <dl>
+        <dt>{{#str}}course{{/str}}</dt><dd>{{course}}</dd>
+        <dt>{{#str}}classidnumber, koperedashboard_corporate{{/str}}</dt><dd>{{code}}</dd>
+        <dt>{{#str}}description{{/str}}</dt><dd>{{description}}</dd>
+        <dt>{{#str}}classcapacity, koperedashboard_corporate{{/str}}</dt><dd>{{capacity}}</dd>
+        <dt>{{#str}}classtimestart, koperedashboard_corporate{{/str}}</dt><dd>{{start}}</dd>
+        <dt>{{#str}}classtimeend, koperedashboard_corporate{{/str}}</dt><dd>{{end}}</dd>
+        <dt>{{#str}}status, koperedashboard_corporate{{/str}}</dt>
+        <dd>{{#active}}{{#str}}active, koperedashboard_corporate{{/str}}{{/active}}
+            {{^active}}{{#str}}inactive, koperedashboard_corporate{{/str}}{{/active}}</dd>
+        <dt>{{#str}}classgroupstatus, koperedashboard_corporate{{/str}}</dt><dd>{{consistency}}</dd>
+    </dl>
+    {{^groupok}}<p class="alert alert-warning">{{#str}}classgrouphelp, koperedashboard_corporate{{/str}}</p>{{/groupok}}
+    {{#canedit}}<a class="btn btn-primary" href="{{{editurl}}}">{{#str}}classedit, koperedashboard_corporate{{/str}}</a>{{/canedit}}
+    <a href="{{{listurl}}}" class="btn btn-link">{{#str}}classes, koperedashboard_corporate{{/str}}</a>
+</section>

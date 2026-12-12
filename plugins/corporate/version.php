@@ -24,7 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die;
 
-$plugin->version = 2026121105;
+$plugin->version = 2026121106;
 $plugin->release = "0.1.0";
 $plugin->component = "koperedashboard_corporate";
 $plugin->requires = 2024100700;

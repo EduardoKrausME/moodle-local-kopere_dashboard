@@ -1,0 +1,47 @@
+{{!
+    @template koperedashboard_corporate/classes
+    Example context (json):
+    {"name":"Example","courses":[],"rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}classes, koperedashboard_corporate{{/str}} — {{name}}</h2>
+    <a href="{{{companyurl}}}">{{#str}}company, koperedashboard_corporate{{/str}}</a>
+    <p>{{#str}}classnotice, koperedashboard_corporate{{/str}}</p>
+    <form method="get" action="{{searchurl}}" class="my-3">
+        <input type="hidden" name="id" value="{{id}}">
+        <label for="class-course">{{#str}}course{{/str}}</label>
+        <select id="class-course" name="catalogid" class="form-select">
+            {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+        </select>
+        <label for="class-query">{{#str}}search{{/str}}</label>
+        <input name="q" id="class-query" class="form-control" value="{{q}}">
+        <label for="class-status">{{#str}}status, koperedashboard_corporate{{/str}}</label>
+        <select name="status" id="class-status" class="form-select">
+            <option value="-1" {{#allselected}}selected{{/allselected}}>{{#str}}all{{/str}}</option>
+            <option value="1" {{#activeselected}}selected{{/activeselected}}>{{#str}}active, koperedashboard_corporate{{/str}}</option>
+            <option value="0" {{#inactiveselected}}selected{{/inactiveselected}}>{{#str}}inactive, koperedashboard_corporate{{/str}}</option>
+        </select>
+        <button type="submit" class="btn btn-secondary mt-2">{{#str}}search{{/str}}</button>
+    </form>
+    {{#cancreate}}<a class="btn btn-primary mb-3" href="{{{createurl}}}">{{#str}}classnew, koperedashboard_corporate{{/str}}</a>{{/cancreate}}
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr>
+                <th scope="col">{{#str}}classname, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}classidnumber, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}classcapacity, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}classtimestart, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}classtimeend, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}status, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}classgroupstatus, koperedashboard_corporate{{/str}}</th>
+            </tr></thead>
+            <tbody>{{#rows}}
+                <tr><td><a href="{{{viewurl}}}">{{name}}</a></td><td>{{code}}</td><td>{{capacity}}</td>
+                    <td>{{start}}</td><td>{{end}}</td><td>{{#active}}{{#str}}active, koperedashboard_corporate{{/str}}{{/active}}
+                    {{^active}}{{#str}}inactive, koperedashboard_corporate{{/str}}{{/active}}</td><td>{{consistency}}</td></tr>
+            {{/rows}}</tbody>
+        </table>
+    </div>
+    {{^rows}}<p>{{#str}}classnone, koperedashboard_corporate{{/str}}</p>{{/rows}}
+    {{{paging}}}
+</section>
