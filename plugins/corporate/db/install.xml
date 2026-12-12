@@ -95,5 +95,25 @@
                 <INDEX NAME="userstatus" UNIQUE="false" FIELDS="userid,status"/>
             </INDEXES>
         </TABLE>
+        <TABLE NAME="koperedashboard_corp_course" COMMENT="Company catalogue links to native courses.">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="companyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="status" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
+                <KEY NAME="coursefk" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="companycourseuniq" UNIQUE="true" FIELDS="companyid,courseid"/>
+                <INDEX NAME="companystatus" UNIQUE="false" FIELDS="companyid,status"/>
+                <INDEX NAME="coursestatus" UNIQUE="false" FIELDS="courseid,status"/>
+            </INDEXES>
+        </TABLE>
     </TABLES>
 </XMLDB>

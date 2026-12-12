@@ -100,7 +100,8 @@ final class import_service {
             $userid = 0;
             if ($username === "" || \core_text::strlen($username) > 100
                     || clean_param($username, PARAM_USERNAME) !== $username || !validate_email($email)
-                    || trim(clean_param($row["firstname"], PARAM_TEXT)) === "" || trim(clean_param($row["lastname"], PARAM_TEXT)) === "" || isset($names[$username])
+                    || trim(clean_param($row["firstname"], PARAM_TEXT)) === ""
+                    || trim(clean_param($row["lastname"], PARAM_TEXT)) === "" || isset($names[$username])
                     || isset($emails[$email]) || \core_text::strlen($row["firstname"]) > 100
                     || \core_text::strlen($row["lastname"]) > 100 || \core_text::strlen($email) > 100) {
                 $action = "error";

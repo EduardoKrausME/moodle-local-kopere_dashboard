@@ -47,7 +47,7 @@ final class manager_form extends \moodleform {
             $form->setType($key, PARAM_INT);
         }
         $service = new manager_service();
-        foreach ($service->delegable($companyid) as $key => $capability) {
+        foreach (array_keys($service->delegable($companyid)) as $key) {
             $form->addElement("advcheckbox", $key, get_string("permission_" . $key, "koperedashboard_corporate"));
             $form->setType($key, PARAM_BOOL);
         }
@@ -64,8 +64,14 @@ final class manager_form extends \moodleform {
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        if (empty($data["view"]) && (!empty($data["managecompanies"]) || !empty($data["managemanagers"]) || !empty($data["manageusers"]))) {
-            $errors["view"] = get_string("managerrequiresview", "koperedashboard_corporate");
+        if (empty($data["view"])) {
+            $companyid = (int)$this->_customdata["companyid"];
+            foreach (array_keys((new manager_service())->delegable($companyid)) as $key) {
+                if ($key !== "view" && !empty($data[$key])) {
+                    $errors["view"] = get_string("managerrequiresview", "koperedashboard_corporate");
+                    break;
+                }
+            }
         }
         return $errors;
     }

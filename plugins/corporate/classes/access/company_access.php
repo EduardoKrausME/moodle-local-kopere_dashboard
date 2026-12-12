@@ -55,6 +55,9 @@ final class company_access {
     /** Capability for managing company memberships. */
     public const MANAGE_USERS = "koperedashboard/corporate:manageusers";
 
+    /** Capability for administering the company course catalogue. */
+    public const MANAGE_CATALOG = "koperedashboard/corporate:managecatalog";
+
     /**
      * Check the current session and the module entry capability.
      *
@@ -174,7 +177,11 @@ final class company_access {
         if ($resource === "member") {
             return $DB->record_exists("koperedashboard_corp_member", ["id" => $resourceid, "companyid" => $companyid]);
         }
-        // Grant records are not exposed to delegated managers in the foundation.
+        if ($resource === "course") {
+            return $this->can_manage($companyid, "managecatalog")
+                && (new \koperedashboard_corporate\repository\catalog_repository())->visible_link($companyid, $resourceid);
+        }
+        // Grant identifiers are not exposed as external resources.
         return false;
     }
 
@@ -207,6 +214,7 @@ final class company_access {
             "managecompanies" => self::MANAGE_COMPANIES,
             "managemanagers" => self::MANAGE_MANAGERS,
             "manageusers" => self::MANAGE_USERS,
+            "managecatalog" => self::MANAGE_CATALOG,
         ];
     }
 }

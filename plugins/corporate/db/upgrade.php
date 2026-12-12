@@ -64,5 +64,26 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026121103, "koperedashboard", "corporate");
     }
+
+    if ($oldversion < 2026121104) {
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table("koperedashboard_corp_course");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("courseid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("status", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
+        $table->add_key("coursefk", XMLDB_KEY_FOREIGN, ["courseid"], "course", ["id"]);
+        $table->add_index("companycourseuniq", XMLDB_INDEX_UNIQUE, ["companyid", "courseid"]);
+        $table->add_index("companystatus", XMLDB_INDEX_NOTUNIQUE, ["companyid", "status"]);
+        $table->add_index("coursestatus", XMLDB_INDEX_NOTUNIQUE, ["courseid", "status"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121104, "koperedashboard", "corporate");
+    }
     return true;
 }

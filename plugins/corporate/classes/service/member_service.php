@@ -116,7 +116,8 @@ final class member_service {
         }
         $company = $DB->get_record("koperedashboard_corp_company", ["id" => $companyid, "status" => 1]);
         $user = $DB->get_record("user", ["id" => $userid, "deleted" => 0]);
-        if (!$company || !$user || isguestuser($userid) || ($active && ($user->suspended || !$user->confirmed || is_siteadmin($userid)))) {
+        if (!$company || !$user || isguestuser($userid)
+                || ($active && ($user->suspended || !$user->confirmed || is_siteadmin($userid)))) {
             throw new moodle_exception("accessdenied", "koperedashboard_corporate");
         }
         $conditions = ["companyid" => $companyid, "userid" => $userid];
@@ -128,6 +129,7 @@ final class member_service {
         $cohortid = $cohorts->ensure($company);
         // A previously external member is never removed by adopting a corporate link.
         if (!$active && $record && (int)$record->status === 0) {
+            $this->revoke_pending_invites($companyid, $userid);
             return;
         }
         if ($active && (!$record || !(int)$record->status)
@@ -147,6 +149,10 @@ final class member_service {
         } else {
             $data->timecreated = time();
             $data->id = $DB->insert_record("koperedashboard_corp_member", $data);
+        }
+        if (!$active) {
+            // A pending invitation must not silently reactivate an explicitly deactivated membership.
+            $this->revoke_pending_invites($companyid, $userid);
         }
         $action = $active ? "member_associated" : "member_deactivated";
         $class = $active ? \koperedashboard_corporate\event\member_associated::class :
@@ -260,5 +266,24 @@ final class member_service {
             audit_manager::log("koperedashboard_corporate", "members_reconciled", "koperedashboard_corp_company",
                 $companyid, "", context_system::instance()->id, ["companyid" => $companyid]);
         });
+    }
+
+    /**
+     * Prevent an outstanding invitation from undoing deactivation.
+     *
+     * @param int $companyid Company identifier.
+     * @param int $userid Account identifier.
+     */
+    private function revoke_pending_invites(int $companyid, int $userid): void {
+        global $DB;
+        $pending = $DB->get_records("koperedashboard_corp_invite",
+            ["companyid" => $companyid, "userid" => $userid, "status" => 0], "", "id");
+        foreach ($pending as $invite) {
+            $DB->update_record("koperedashboard_corp_invite", (object)[
+                "id" => $invite->id, "status" => 2, "timemodified" => time(),
+            ]);
+            audit_manager::log("koperedashboard_corporate", "invite_revoked", "koperedashboard_corp_invite",
+                $invite->id, "", context_system::instance()->id, ["companyid" => $companyid]);
+        }
     }
 }
