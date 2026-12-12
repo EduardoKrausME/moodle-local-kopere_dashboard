@@ -91,4 +91,10 @@ $capabilities = [
         "archetypes" => [],
         "riskbitmask" => RISK_PERSONAL,
     ],
+    "koperedashboard/corporate:viewcertificates" => [
+        "captype" => "read",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "archetypes" => [],
+        "riskbitmask" => RISK_PERSONAL,
+    ],
 ];

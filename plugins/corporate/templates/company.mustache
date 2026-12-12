@@ -33,6 +33,9 @@
     {{#canviewprogress}}
         <a class="btn btn-secondary" href="{{{progressurl}}}">{{#str}}academicprogress, koperedashboard_corporate{{/str}}</a>
     {{/canviewprogress}}
+    {{#canviewcertificates}}
+        <a class="btn btn-secondary" href="{{{certificatesurl}}}">{{#str}}corporatecertificates, koperedashboard_corporate{{/str}}</a>
+    {{/canviewcertificates}}
     <a class="btn btn-secondary" href="{{{dashboardurl}}}">{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</a>
     {{#canedit}}<a class="btn btn-primary" href="{{{editurl}}}">{{#str}}editcompany, koperedashboard_corporate{{/str}}</a>{{/canedit}}
     {{#canstatus}}

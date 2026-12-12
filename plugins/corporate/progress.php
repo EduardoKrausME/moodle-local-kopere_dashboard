@@ -77,6 +77,15 @@ if ($catalogid) {
     $data["total"] = $result["total"];
     $data["pagesize"] = count($result["rows"]);
     $data["summary"] = $result["summary"] + ["hasaverage" => $result["summary"]["average"] !== null];
+    $mode = optional_param("consolidate", "", PARAM_ALPHA);
+    if (in_array($mode, ["course", "company"], true)) {
+        $summary = (new progress_service())->consolidated($id, $mode === "company" ? 0 : $catalogid,
+            $mode === "company" ? 0 : $classid, $query, $days);
+        $data["consolidated"] = $summary + ["hasaverage" => isset($summary["average"]),
+            "wholecompany" => $mode === "company"];
+    }
+    $data["consolidatecourse"] = new moodle_url($url, ["consolidate" => "course"]);
+    $data["consolidatecompany"] = new moodle_url($url, ["consolidate" => "company"]);
     $data["paging"] = $OUTPUT->paging_bar($result["total"], $page, 25, $url);
 }
 layout::page_render($context, $OUTPUT->render_from_template("koperedashboard_corporate/progress", $data), true);

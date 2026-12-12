@@ -77,6 +77,10 @@ final class capabilities_provider {
                 "name" => get_string("cap_viewgrades", "koperedashboard_corporate"),
                 "description" => get_string("cap_viewgrades_desc", "koperedashboard_corporate"),
             ],
+            company_access::VIEW_CERTIFICATES => [
+                "name" => get_string("cap_viewcertificates", "koperedashboard_corporate"),
+                "description" => get_string("cap_viewcertificates_desc", "koperedashboard_corporate"),
+            ],
             company_access::MANAGE_ALL => [
                 "name" => get_string("cap_manageall", "koperedashboard_corporate"),
                 "description" => get_string("cap_manageall_desc", "koperedashboard_corporate"),

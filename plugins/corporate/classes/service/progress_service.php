@@ -79,6 +79,72 @@ final class progress_service {
     }
 
     /**
+     * Consolidate authorized user-course records across the selected course or whole company.
+     * Refuse oversized interactive reports rather than publish partial metrics as complete.
+     *
+     * @param int $companyid Company.
+     * @param int $catalogid Optional course.
+     * @param int $classid Optional class.
+     * @param string $query Participant name.
+     * @param int $days Inactivity horizon.
+     * @return array
+     */
+    public function consolidated(int $companyid, int $catalogid, int $classid, string $query, int $days): array {
+        global $CFG;
+        require_once($CFG->libdir . "/completionlib.php");
+        if (!in_array($days, [7, 30, 90], true) || ($classid && !$catalogid)) {
+            throw new moodle_exception("invalidfield", "koperedashboard_corporate");
+        }
+        $repo = new progress_repository();
+        $courses = $repo->courses($companyid);
+        if ($catalogid && !isset($courses[$catalogid])) {
+            throw new moodle_exception("accessdenied", "koperedashboard_corporate");
+        }
+        $links = $catalogid ? [$catalogid] : array_keys($courses);
+        $summary = ["measured" => 0, "complete" => 0, "completionknown" => 0,
+            "inactive" => 0, "accessknown" => 0, "total" => 0, "limited" => false, "average" => null];
+        foreach ($links as $link) {
+            $summary["total"] += $repo->participants($companyid, $link, $classid, $query, 0)["total"];
+            if ($summary["total"] > 250) {
+                return ["limited" => true];
+            }
+        }
+        $sum = 0;
+        $scanned = 0;
+        $now = time();
+        foreach ($links as $link) {
+            $course = $repo->course($companyid, $link);
+            for ($offset = 0; ; $offset += 25) {
+                $batch = $repo->participants($companyid, $link, $classid, $query, $offset)["records"];
+                foreach ($batch as $participant) {
+                    if (++$scanned > 250) {
+                        return ["limited" => true];
+                    }
+                    $row = $this->read($course, $participant, false, $now, $days);
+                    if ($row["progress"] !== null) {
+                        $summary["measured"]++;
+                        $sum += $row["progress"];
+                    }
+                    if ($row["coursecomplete"] !== null) {
+                        $summary["completionknown"]++;
+                        $summary["complete"] += (int)$row["coursecomplete"];
+                    }
+                    if ($row["accessknown"]) {
+                        $summary["accessknown"]++;
+                        $summary["inactive"] += (int)$row["inactive"];
+                    }
+                }
+                if (count($batch) < 25) {
+                    break;
+                }
+            }
+        }
+        $summary["total"] = $scanned;
+        $summary["average"] = $summary["measured"] ? (int)round($sum / $summary["measured"]) : null;
+        return $summary;
+    }
+
+    /**
      * Resolve an individual authorized participant, then read academic details.
      *
      * @param int $companyid Company.
@@ -146,7 +212,20 @@ final class progress_service {
             }
         }
         $coursecomplete = null;
-        if ($enabled && !$restricted && $completion->has_criteria() && has_capability("report/completion:view", $context)) {
+        // A completion criterion may reveal a hidden grade or another course.
+        $safecriteria = true;
+        if ($enabled) {
+            foreach ($completion->get_criteria() as $criterion) {
+                if (!in_array((int)$criterion->criteriatype, [COMPLETION_CRITERIA_TYPE_ACTIVITY,
+                        COMPLETION_CRITERIA_TYPE_SELF, COMPLETION_CRITERIA_TYPE_ROLE,
+                        COMPLETION_CRITERIA_TYPE_DATE, COMPLETION_CRITERIA_TYPE_DURATION], true)) {
+                    $safecriteria = false;
+                    break;
+                }
+            }
+        }
+        if ($enabled && !$restricted && $safecriteria && $completion->has_criteria()
+                && has_capability("report/completion:view", $context)) {
             $coursecomplete = $completion->is_course_complete($userid);
         }
         // Last access is personal data, so require the hidden user fields permission even if currently visible.

@@ -1,0 +1,20 @@
+{{!
+    @template koperedashboard_corporate/certificate
+    Example context (json):
+    {"name":"Example","certificate":"Example","hasfile":false}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{certificate}}</h2>
+    <a href="{{{listurl}}}">{{#str}}corporatecertificates, koperedashboard_corporate{{/str}}</a>
+    <dl class="row mt-3">
+        <dt class="col-md-4">{{#str}}name, koperedashboard_corporate{{/str}}</dt><dd class="col-md-8">{{name}}</dd>
+        <dt class="col-md-4">{{#str}}course{{/str}}</dt><dd class="col-md-8">{{course}}</dd>
+        <dt class="col-md-4">{{#str}}classes, koperedashboard_corporate{{/str}}</dt><dd class="col-md-8">{{classname}}</dd>
+        <dt class="col-md-4">{{#str}}certificate_issued, koperedashboard_corporate{{/str}}</dt><dd class="col-md-8">{{issued}}</dd>
+    </dl>
+    {{#hasfile}}
+        <a class="btn btn-secondary" href="{{{viewurl}}}">{{#str}}certificate_view, koperedashboard_corporate{{/str}}</a>
+        <a class="btn btn-primary" href="{{{downloadurl}}}">{{#str}}download{{/str}}</a>
+    {{/hasfile}}
+    {{^hasfile}}<p>{{#str}}certificate_nofile, koperedashboard_corporate{{/str}}</p>{{/hasfile}}
+</section>

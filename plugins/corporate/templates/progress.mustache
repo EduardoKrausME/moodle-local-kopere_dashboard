@@ -47,6 +47,20 @@
                 <button type="submit" class="btn btn-secondary">{{#str}}search{{/str}}</button>
             </div>
         </form>
+        <p><a class="btn btn-secondary" href="{{{consolidatecourse}}}">{{#str}}progress_consolidatecourse, koperedashboard_corporate{{/str}}</a>
+            <a class="btn btn-secondary" href="{{{consolidatecompany}}}">{{#str}}progress_consolidatecompany, koperedashboard_corporate{{/str}}</a></p>
+        {{#consolidated}}
+            <h3>{{#str}}progress_consolidated, koperedashboard_corporate{{/str}}</h3>
+            {{#limited}}<p>{{#str}}progress_consolidatedlimit, koperedashboard_corporate{{/str}}</p>{{/limited}}
+            {{^limited}}
+                <p>{{#wholecompany}}{{#str}}progress_consolidatecompany, koperedashboard_corporate{{/str}}{{/wholecompany}}
+                    {{^wholecompany}}{{#str}}progress_consolidatecourse, koperedashboard_corporate{{/str}}{{/wholecompany}}: {{total}}</p>
+                <p>{{#str}}progress_average, koperedashboard_corporate{{/str}}:
+                    {{#hasaverage}}{{average}}%{{/hasaverage}}{{^hasaverage}}{{#str}}progress_unavailable, koperedashboard_corporate{{/str}}{{/hasaverage}} ({{measured}})</p>
+                <p>{{#str}}progress_coursecomplete, koperedashboard_corporate{{/str}}: {{complete}} / {{completionknown}}</p>
+                <p>{{#str}}progress_inactive, koperedashboard_corporate{{/str}}: {{inactive}} / {{accessknown}}</p>
+            {{/limited}}
+        {{/consolidated}}
         <p>{{#str}}progress_total, koperedashboard_corporate{{/str}}: {{total}}</p>
         {{#summary}}
             <h3>{{#str}}progress_pagesummary, koperedashboard_corporate{{/str}} ({{pagesize}})</h3>

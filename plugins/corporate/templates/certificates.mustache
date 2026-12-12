@@ -1,0 +1,71 @@
+{{!
+    @template koperedashboard_corporate/certificates
+    Example context (json):
+    {"company":"Example","available":true,"rows":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}corporatecertificates, koperedashboard_corporate{{/str}} — {{company}}</h2>
+    <a href="{{{dashboardurl}}}">{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</a>
+    {{^available}}<p class="alert alert-info">{{#str}}certificate_noprovider, koperedashboard_corporate{{/str}}</p>{{/available}}
+    {{#available}}
+        <p>{{#str}}certificate_scope, koperedashboard_corporate{{/str}}</p>
+        <form method="get" action="{{{searchurl}}}" class="row g-2 my-3">
+            <input type="hidden" name="id" value="{{id}}">
+            <div class="col-12 col-md-8">
+                <label for="certificate-course">{{#str}}course{{/str}}</label>
+                <select id="certificate-course" name="catalogid" class="form-select">
+                    <option value="0" {{#allcourses}}selected{{/allcourses}}>{{#str}}all{{/str}}</option>
+                    {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-secondary">{{#str}}search{{/str}}</button></div>
+        </form>
+        <form method="get" action="{{{searchurl}}}" class="row g-2 my-3">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="catalogid" value="{{catalogid}}">
+            <div class="col-12 col-md-4">
+                <label for="certificate-class">{{#str}}classes, koperedashboard_corporate{{/str}}</label>
+                <select id="certificate-class" name="classid" class="form-select">
+                    <option value="0" {{#allclasses}}selected{{/allclasses}}>{{#str}}all{{/str}}</option>
+                    {{#classes}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/classes}}
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="certificate-query">{{#str}}search{{/str}}</label>
+                <input id="certificate-query" name="q" value="{{q}}" class="form-control">
+            </div>
+            <div class="col-12 col-md-2">
+                <label for="certificate-period">{{#str}}certificate_period, koperedashboard_corporate{{/str}}</label>
+                <select id="certificate-period" name="days" class="form-select">
+                    {{#periods}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/periods}}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-secondary">{{#str}}search{{/str}}</button></div>
+        </form>
+        <dl class="row">
+            <dt class="col-md-8">{{#str}}certificate_total, koperedashboard_corporate{{/str}}</dt><dd class="col-md-4">{{total}}</dd>
+            <dt class="col-md-8">{{#str}}certificate_people, koperedashboard_corporate{{/str}}</dt><dd class="col-md-4">{{people}}</dd>
+            <dt class="col-md-8">{{#str}}certificate_courses, koperedashboard_corporate{{/str}}</dt><dd class="col-md-4">{{coursecount}}</dd>
+        </dl>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr>
+                    <th scope="col">{{#str}}name, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}course{{/str}}</th>
+                    <th scope="col">{{#str}}classes, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}certificate_document, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}certificate_issued, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}actions{{/str}}</th>
+                </tr></thead>
+                <tbody>{{#rows}}
+                    <tr><td>{{name}}</td><td>{{course}}</td><td>{{classname}}</td><td>{{certificate}}</td><td>{{issued}}</td>
+                        <td><a href="{{{url}}}">{{#str}}details{{/str}}</a>
+                            {{#hasfile}} · <a href="{{{downloadurl}}}">{{#str}}download{{/str}}</a>{{/hasfile}}
+                            {{^hasfile}}<p>{{#str}}certificate_nofile, koperedashboard_corporate{{/str}}</p>{{/hasfile}}</td></tr>
+                {{/rows}}</tbody>
+            </table>
+        </div>
+        {{^rows}}<p>{{#str}}certificate_empty, koperedashboard_corporate{{/str}}</p>{{/rows}}
+        {{{paging}}}
+    {{/available}}
+</section>

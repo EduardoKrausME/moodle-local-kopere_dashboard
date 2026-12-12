@@ -178,4 +178,17 @@ final class progress_service_test extends advanced_testcase {
         $item->set_hidden(1);
         $this->assertSame([], $service->individual($company, $catalog, (int)$user->id)["grades"]);
     }
+
+    /**
+     * Consolidation counts the selected records rather than the current page.
+     */
+    public function test_consolidated_scope(): void {
+        [$company, $catalog, $class] = $this->fixture();
+        $service = new progress_service();
+        $result = $service->consolidated($company, $catalog, $class, "", 30);
+        $this->assertFalse($result["limited"]);
+        $this->assertSame(1, $result["total"]);
+        $this->assertSame(1, $service->consolidated($company, 0, 0, "", 30)["total"]);
+        $this->assertSame(0, $service->consolidated($company, 0, 0, "not found", 30)["total"]);
+    }
 }

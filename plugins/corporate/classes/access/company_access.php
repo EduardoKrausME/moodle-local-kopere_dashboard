@@ -73,6 +73,9 @@ final class company_access {
     /** Capability for reading authorized grades. */
     public const VIEW_GRADES = "koperedashboard/corporate:viewgrades";
 
+    /** Capability for reading existing issued certificates. */
+    public const VIEW_CERTIFICATES = "koperedashboard/corporate:viewcertificates";
+
     /**
      * Check the current session and the module entry capability.
      *
@@ -235,6 +238,7 @@ final class company_access {
             "manageenrolments" => self::MANAGE_ENROLMENTS,
             "viewprogress" => self::VIEW_PROGRESS,
             "viewgrades" => self::VIEW_GRADES,
+            "viewcertificates" => self::VIEW_CERTIFICATES,
         ];
     }
 }

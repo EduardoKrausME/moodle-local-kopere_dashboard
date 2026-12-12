@@ -34,6 +34,21 @@ use stdClass;
  * Resolve eligible corporate participants before any academic reads.
  */
 final class progress_repository {
+    /** @var string Corporate read operation. */
+    private string $operation;
+
+    /**
+     * Select an explicitly supported read scope.
+     *
+     * @param string $operation Corporate operation.
+     */
+    public function __construct(string $operation = "viewprogress") {
+        if (!in_array($operation, ["viewprogress", "viewcertificates"], true)) {
+            throw new \coding_exception("Unsupported academic read operation");
+        }
+        $this->operation = $operation;
+    }
+
     /**
      * Check native course reporting permissions.
      *
@@ -42,7 +57,11 @@ final class progress_repository {
      */
     public function allowed(int $courseid): bool {
         $context = context_course::instance($courseid);
-        foreach (["report/progress:view", "moodle/course:viewparticipants", "moodle/user:viewdetails"] as $capability) {
+        $capabilities = ["moodle/course:viewparticipants", "moodle/user:viewdetails"];
+        if ($this->operation === "viewprogress") {
+            $capabilities[] = "report/progress:view";
+        }
+        foreach ($capabilities as $capability) {
             if (!has_capability($capability, $context)) {
                 return false;
             }
@@ -58,7 +77,7 @@ final class progress_repository {
      */
     public function courses(int $companyid): array {
         global $DB;
-        (new company_access())->require_permission($companyid, "viewprogress");
+        (new company_access())->require_permission($companyid, $this->operation);
         $records = $DB->get_recordset_sql("SELECT l.id AS linkid, c.id, c.fullname, c.category, c.visible
             FROM {koperedashboard_corp_course} l JOIN {course} c ON c.id = l.courseid
             WHERE l.companyid = :companyid ORDER BY c.fullname, l.id", ["companyid" => $companyid]);
@@ -85,7 +104,7 @@ final class progress_repository {
      */
     public function course(int $companyid, int $catalogid): stdClass {
         global $DB;
-        (new company_access())->require_permission($companyid, "viewprogress");
+        (new company_access())->require_permission($companyid, $this->operation);
         $record = $DB->get_record_sql("SELECT c.id, c.fullname, c.category, c.visible
             FROM {koperedashboard_corp_course} l JOIN {course} c ON c.id = l.courseid
             WHERE l.id = :catalogid AND l.companyid = :companyid",
@@ -143,7 +162,7 @@ final class progress_repository {
      */
     public function participants(int $companyid, int $catalogid, int $classid, string $query,
             int $offset, int $userid = 0): array {
-        global $DB;
+        global $DB, $CFG;
         $course = $this->course($companyid, $catalogid);
         $classes = $this->classes($companyid, $catalogid, $course);
         if ($classid && !isset($classes[$classid])) {
@@ -156,9 +175,10 @@ final class progress_repository {
         $context = context_course::instance($course->id);
         $params = ["companyid" => $companyid, "catalogid" => $catalogid,
             "courseid" => $course->id, "contextid" => $context->id, "method" => "self",
+            "guestid" => (int)$CFG->siteguest,
             "rolecomponent" => "enrol_self", "groupcomponent" => "koperedashboard_corporate", "emptypassword" => ""];
         $where = "b.companyid = :companyid AND b.catalogid = :catalogid AND b.status = 1
-            AND u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1
+            AND u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1 AND u.id <> :guestid
             AND e.courseid = :courseid AND e.enrol = :method AND e.name = i.marker AND e.roleid = i.roleid
             AND e.password IS NOT NULL AND e.password <> :emptypassword
             AND e.status = 0 AND e.customint6 = 0 AND e.customint1 = 0 AND e.customint2 = 0
