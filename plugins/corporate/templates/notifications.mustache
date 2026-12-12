@@ -1,0 +1,45 @@
+{{!
+    @template koperedashboard_corporate/notifications
+    Example context (json):
+    {"company":"Example","rules":[],"history":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}corporatenotifications, koperedashboard_corporate{{/str}} — {{company}}</h2>
+    <a href="{{{dashboardurl}}}">{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</a>
+    <p>{{#str}}notification_scope, koperedashboard_corporate{{/str}}</p>
+    <p><a href="{{{preferencesurl}}}">{{#str}}notification_preferences, koperedashboard_corporate{{/str}}</a></p>
+    {{#editing}}
+        <h3>{{rulename}}</h3>
+        <a href="{{{listurl}}}">{{#str}}corporatenotifications, koperedashboard_corporate{{/str}}</a>
+        {{{form}}}
+    {{/editing}}
+    {{^editing}}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr>
+                    <th scope="col">{{#str}}notification_rule, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}notification_enabled, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}notification_audience, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}notification_threshold, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}notification_interval, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}actions{{/str}}</th>
+                </tr></thead>
+                <tbody>{{#rules}}<tr><td>{{name}}</td><td>{{state}}</td><td>{{audience}}</td>
+                    <td>{{threshold}}</td><td>{{interval}}</td><td><a href="{{{url}}}">{{#str}}edit{{/str}}</a></td></tr>{{/rules}}</tbody>
+            </table>
+        </div>
+        {{^rules}}<p>{{#str}}notification_norules, koperedashboard_corporate{{/str}}</p>{{/rules}}
+        <h3>{{#str}}notification_history, koperedashboard_corporate{{/str}}</h3>
+        <p>{{#str}}notification_history_help, koperedashboard_corporate{{/str}}</p>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th scope="col">{{#str}}notification_rule, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}notification_outcome, koperedashboard_corporate{{/str}}</th>
+                    <th scope="col">{{#str}}date{{/str}}</th></tr></thead>
+                <tbody>{{#history}}<tr><td>{{rule}}</td><td>{{status}}</td><td>{{date}}</td></tr>{{/history}}</tbody>
+            </table>
+        </div>
+        {{^history}}<p>{{#str}}notification_empty, koperedashboard_corporate{{/str}}</p>{{/history}}
+        {{{paging}}}
+    {{/editing}}
+</section>

@@ -62,6 +62,10 @@ final class columns {
         if ($value === null) {
             return get_string("progress_unavailable", "koperedashboard_corporate");
         }
-        return \core_text::substr(html_entity_decode(strip_tags((string)$value), ENT_QUOTES, "UTF-8"), 0, 1024);
+        $text = html_entity_decode(strip_tags((string)$value), ENT_QUOTES, "UTF-8");
+        if (\core_text::strlen($text) > 1024) {
+            throw new \moodle_exception("report_limit", "koperedashboard_corporate");
+        }
+        return $text;
     }
 }

@@ -266,5 +266,54 @@
                 <INDEX NAME="companyuser" UNIQUE="false" FIELDS="companyid,userid"/>
             </INDEXES>
         </TABLE>
+        <TABLE NAME="koperedashboard_corp_notify" COMMENT="Opt-in corporate notification rules.">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="companyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="rulekey" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="ownerid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="enabled" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="audience" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="manager" SEQUENCE="false"/>
+                <FIELD NAME="threshold" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="30" SEQUENCE="false"/>
+                <FIELD NAME="intervaldays" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="7" SEQUENCE="false"/>
+                <FIELD NAME="cursorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="lastscan" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
+                <KEY NAME="ownerfk" TYPE="foreign" FIELDS="ownerid" REFTABLE="user" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="companyrule" UNIQUE="true" FIELDS="companyid,rulekey"/>
+                <INDEX NAME="dueidx" UNIQUE="false" FIELDS="enabled,lastscan"/>
+            </INDEXES>
+        </TABLE>
+        <TABLE NAME="koperedashboard_corp_notice" COMMENT="Minimal notification reservations and delivery outcomes.">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="companyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="notifyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="dedupkey" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="status" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
+                <KEY NAME="notifyfk" TYPE="foreign" FIELDS="notifyid" REFTABLE="koperedashboard_corp_notify" REFFIELDS="id"/>
+                <KEY NAME="userfk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="dedupuniq" UNIQUE="true" FIELDS="dedupkey"/>
+                <INDEX NAME="usertime" UNIQUE="false" FIELDS="userid,timecreated"/>
+                <INDEX NAME="retention" UNIQUE="false" FIELDS="timecreated"/>
+                <INDEX NAME="stateage" UNIQUE="false" FIELDS="status,timemodified"/>
+            </INDEXES>
+        </TABLE>
     </TABLES>
 </XMLDB>

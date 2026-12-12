@@ -248,5 +248,51 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
     if ($oldversion < 2026121110) {
         upgrade_plugin_savepoint(true, 2026121110, "koperedashboard", "corporate");
     }
+    if ($oldversion < 2026121111) {
+        $table = new xmldb_table("koperedashboard_corp_notify");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("rulekey", XMLDB_TYPE_CHAR, "32", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("ownerid", XMLDB_TYPE_INTEGER, "10", null, null, null, null);
+        $table->add_field("enabled", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("audience", XMLDB_TYPE_CHAR, "12", null, XMLDB_NOTNULL, null, "manager");
+        $table->add_field("threshold", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "30");
+        $table->add_field("intervaldays", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "7");
+        $table->add_field("cursorid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("lastscan", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
+        $table->add_key("ownerfk", XMLDB_KEY_FOREIGN, ["ownerid"], "user", ["id"]);
+        $table->add_index("companyrule", XMLDB_INDEX_UNIQUE, ["companyid", "rulekey"]);
+        $table->add_index("dueidx", XMLDB_INDEX_NOTUNIQUE, ["enabled", "lastscan"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table("koperedashboard_corp_notice");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("notifyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("dedupkey", XMLDB_TYPE_CHAR, "64", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("status", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
+        $table->add_key("notifyfk", XMLDB_KEY_FOREIGN, ["notifyid"], "koperedashboard_corp_notify", ["id"]);
+        $table->add_key("userfk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_index("dedupuniq", XMLDB_INDEX_UNIQUE, ["dedupkey"]);
+        $table->add_index("usertime", XMLDB_INDEX_NOTUNIQUE, ["userid", "timecreated"]);
+        $table->add_index("retention", XMLDB_INDEX_NOTUNIQUE, ["timecreated"]);
+        $table->add_index("stateage", XMLDB_INDEX_NOTUNIQUE, ["status", "timemodified"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121111, "koperedashboard", "corporate");
+    }
     return true;
 }

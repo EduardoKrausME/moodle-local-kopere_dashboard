@@ -39,6 +39,9 @@
     {{#canviewreports}}
         <a class="btn btn-secondary" href="{{{reportsurl}}}">{{#str}}corporatereports, koperedashboard_corporate{{/str}}</a>
     {{/canviewreports}}
+    {{#canmanagenotifications}}
+        <a class="btn btn-secondary" href="{{{notificationsurl}}}">{{#str}}corporatenotifications, koperedashboard_corporate{{/str}}</a>
+    {{/canmanagenotifications}}
     <a class="btn btn-secondary" href="{{{dashboardurl}}}">{{#str}}dashboard_title, koperedashboard_corporate{{/str}}</a>
     {{#canedit}}<a class="btn btn-primary" href="{{{editurl}}}">{{#str}}editcompany, koperedashboard_corporate{{/str}}</a>{{/canedit}}
     {{#canstatus}}

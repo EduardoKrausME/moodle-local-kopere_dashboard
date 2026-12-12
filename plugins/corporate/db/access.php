@@ -103,4 +103,10 @@ $capabilities = [
         "archetypes" => [],
         "riskbitmask" => RISK_PERSONAL,
     ],
+    "koperedashboard/corporate:managenotifications" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "archetypes" => [],
+        "riskbitmask" => RISK_PERSONAL,
+    ],
 ];

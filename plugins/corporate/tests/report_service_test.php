@@ -38,6 +38,7 @@ use koperedashboard_corporate\service\report_service;
  * @covers \koperedashboard_corporate\report\registry
  * @covers \koperedashboard_corporate\export\report_exporter
  * @covers \koperedashboard_corporate\export\certificate_archive
+ * @covers \koperedashboard_corporate\report\columns
  */
 final class report_service_test extends advanced_testcase {
     /**
@@ -201,5 +202,13 @@ final class report_service_test extends advanced_testcase {
         } catch (\moodle_exception $exception) {
             $this->assertSame("report_ziplimit", $exception->errorcode);
         }
+    }
+
+    /**
+     * Oversized report cells must not be silently truncated.
+     */
+    public function test_oversized_cell_rejected(): void {
+        $this->expectException(\moodle_exception::class);
+        \koperedashboard_corporate\report\columns::cell(str_repeat("x", 1025));
     }
 }

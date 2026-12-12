@@ -46,6 +46,8 @@ final class certificate_archive {
      * @return string Request-local archive path.
      */
     public function generate(array $filter): string {
+        global $CFG;
+        require_once($CFG->libdir . "/filelib.php");
         $company = $filter["companyid"];
         $registry = new registry();
         $registry->require_source($company, "certificates", true);
