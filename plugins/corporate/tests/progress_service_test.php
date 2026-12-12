@@ -36,6 +36,7 @@ use koperedashboard_corporate\service\progress_service;
 /**
  * Verify read-only academic reporting and native visibility.
  *
+ * @covers \koperedashboard_corporate\service\inactivity
  * @covers \koperedashboard_corporate\service\progress_service
  * @covers \koperedashboard_corporate\service\academic_grade
  * @covers \koperedashboard_corporate\service\completion_visibility
@@ -216,5 +217,35 @@ final class progress_service_test extends advanced_testcase {
         $this->assertNull($row["coursecomplete"]);
         $this->assertSame([], $row["activities"]);
         $this->assertSame([], $row["grades"]);
+    }
+
+    /**
+     * Newly enrolled participants without access are not immediately inactive.
+     */
+    public function test_inactivity_window(): void {
+        global $DB;
+        [$company, $catalog, $class, $course, $user] = $this->fixture();
+        $service = new progress_service();
+        $row = $service->individual($company, $catalog, (int)$user->id);
+        $this->assertTrue($row["accessknown"]);
+        $this->assertEquals(0, $row["lastaccess"]);
+        $this->assertFalse($row["inactive"]);
+        $DB->set_field("koperedashboard_corp_enrol", "timecreated", time() - 31 * DAYSECS,
+            ["companyid" => $company, "catalogid" => $catalog, "userid" => $user->id]);
+        $this->assertTrue($service->individual($company, $catalog, (int)$user->id)["inactive"]);
+        $DB->insert_record("user_lastaccess", (object)["userid" => $user->id,
+            "courseid" => $course->id, "timeaccess" => time()]);
+        $this->assertFalse($service->individual($company, $catalog, (int)$user->id)["inactive"]);
+    }
+
+    /**
+     * Boundary and invalid enrolment creation dates use the same policy as cron reminders.
+     */
+    public function test_inactivity_boundary(): void {
+        $now = 40 * DAYSECS;
+        $this->assertFalse(\koperedashboard_corporate\service\inactivity::is_due(0, $now, $now, 30));
+        $this->assertTrue(\koperedashboard_corporate\service\inactivity::is_due(0, 10 * DAYSECS, $now, 30));
+        $this->assertFalse(\koperedashboard_corporate\service\inactivity::is_due(0, 0, $now, 30));
+        $this->assertFalse(\koperedashboard_corporate\service\inactivity::is_due($now, 10 * DAYSECS, $now, 30));
     }
 }

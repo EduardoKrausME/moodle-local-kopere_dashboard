@@ -245,7 +245,7 @@ final class progress_service {
             "classname" => $participant->classname, "progress" => $tracked ? (int)round(100 * $complete / $tracked) : null,
             "complete" => $complete, "pending" => $tracked - $complete, "tracked" => $tracked,
             "coursecomplete" => $coursecomplete, "accessknown" => $accessknown, "lastaccess" => $lastaccess,
-            "inactive" => $accessknown && (!$lastaccess || $lastaccess < $now - $days * DAYSECS),
+            "inactive" => $accessknown && inactivity::is_due((int)$lastaccess, (int)$participant->bindingcreated, $now, $days),
             "activities" => $activities, "modules" => $detail ? $modules : [],
         ];
     }

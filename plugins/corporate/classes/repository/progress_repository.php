@@ -221,7 +221,7 @@ final class progress_repository {
         }
         $from .= " AND (" . implode(" OR ", $parts) . ")";
         $fields = "b.id AS bindingid, u.id, u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic,
-            u.middlename, u.alternatename, b.classid, cl.name AS classname, cl.groupid";
+            u.middlename, u.alternatename, b.classid, cl.name AS classname, cl.groupid, b.timecreated AS bindingcreated";
         return ["total" => $DB->count_records_sql("SELECT COUNT(1)" . $from, $params),
             "records" => $DB->get_records_sql("SELECT " . $fields . $from . " ORDER BY u.lastname, u.firstname, u.id",
                 $params, max(0, $offset), 25)];

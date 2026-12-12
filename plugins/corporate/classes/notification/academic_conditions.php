@@ -48,7 +48,8 @@ final class academic_conditions {
         $bucket = (int)floor($now / ($rule->intervaldays * DAYSECS));
         if ($rule->rulekey === "inactive") {
             $last = (int)$DB->get_field("user_lastaccess", "timeaccess", ["userid" => $userid, "courseid" => $course->id]);
-            return max($last, (int)$binding->timecreated) <= $now - $rule->threshold * DAYSECS ? "inactive:" . $bucket : null;
+            return \koperedashboard_corporate\service\inactivity::is_due($last, (int)$binding->timecreated, $now,
+                (int)$rule->threshold) ? "inactive:" . $bucket : null;
         }
         $student = get_fast_modinfo($course, $userid)->get_cms();
         $manager = get_fast_modinfo($course, (int)$rule->ownerid)->get_cms();
