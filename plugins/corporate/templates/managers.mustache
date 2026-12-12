@@ -1,0 +1,45 @@
+{{!
+    @template koperedashboard_corporate/managers
+    Example context (json):
+    {"companyname":"Example","rows":[],"candidates":[]}
+}}
+<section class="kopere_dashboard-card">
+    <h2>{{#str}}managers, koperedashboard_corporate{{/str}} — {{companyname}}</h2>
+    <a href="{{{companyurl}}}">{{#str}}company, koperedashboard_corporate{{/str}}</a>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr>
+                <th scope="col">{{#str}}managername, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}managerpermissions, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}status, koperedashboard_corporate{{/str}}</th>
+                <th scope="col">{{#str}}actions{{/str}}</th>
+            </tr></thead>
+            <tbody>
+            {{#rows}}
+                <tr>
+                    <td>{{name}}</td><td>{{permissions}}</td>
+                    <td>{{#active}}{{#str}}active, koperedashboard_corporate{{/str}}{{/active}}
+                        {{^active}}{{#str}}inactive, koperedashboard_corporate{{/str}}{{/active}}</td>
+                    <td>{{#canedit}}<a href="{{{editurl}}}">{{#str}}editmanager, koperedashboard_corporate{{/str}}</a>{{/canedit}}</td>
+                </tr>
+            {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    {{^rows}}<p>{{#str}}nomanagers, koperedashboard_corporate{{/str}}</p>{{/rows}}
+    {{{paging}}}
+    <h3>{{#str}}findmanager, koperedashboard_corporate{{/str}}</h3>
+    <p>{{#str}}managersearchhint, koperedashboard_corporate{{/str}}</p>
+    <form method="get" action="{{searchurl}}">
+        <input type="hidden" name="id" value="{{id}}">
+        <label for="corp-manager-search">{{#str}}search{{/str}}</label>
+        <input class="form-control" name="q" id="corp-manager-search" value="{{q}}" minlength="3">
+        <button class="btn btn-secondary mt-2" type="submit">{{#str}}search{{/str}}</button>
+    </form>
+    {{#searched}}
+        <ul class="mt-3">
+            {{#candidates}}<li><a href="{{{editurl}}}">{{name}}</a></li>{{/candidates}}
+        </ul>
+        {{^candidates}}<p>{{#str}}nomatchingmanagers, koperedashboard_corporate{{/str}}</p>{{/candidates}}
+    {{/searched}}
+</section>

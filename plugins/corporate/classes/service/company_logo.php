@@ -86,7 +86,7 @@ final class company_logo {
         $files = get_file_storage()->get_area_files($context->id, "koperedashboard_corporate", "logo", $id, "id", false);
         foreach ($files as $file) {
             return moodle_url::make_pluginfile_url($context->id, "koperedashboard_corporate", "logo",
-                $id, $file->get_filepath(), $file->get_filename())->out(false);
+                $id, $file->get_filepath(), $file->get_filename())->out(true);
         }
         return "";
     }

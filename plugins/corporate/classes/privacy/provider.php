@@ -41,7 +41,7 @@ final class provider implements
     \core_privacy\local\request\core_userlist_provider {
 
     /**
-     * Describe personal information stored in the foundation.
+     * Describe personal information stored in corporate relationships and delegation.
      *
      * @param collection $collection Metadata collection.
      * @return collection

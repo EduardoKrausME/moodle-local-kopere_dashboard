@@ -6,8 +6,8 @@
 <section class="kopere_dashboard-card">
     <h2>{{#str}}companies, koperedashboard_corporate{{/str}}</h2>
     {{#cancreate}}
-        <a class="btn btn-primary" href="{{createurl}}">{{#str}}newcompany, koperedashboard_corporate{{/str}}</a>
-        <a class="btn btn-secondary" href="{{fieldsurl}}">{{#str}}customfields, koperedashboard_corporate{{/str}}</a>
+        <a class="btn btn-primary" href="{{{createurl}}}">{{#str}}newcompany, koperedashboard_corporate{{/str}}</a>
+        <a class="btn btn-secondary" href="{{{fieldsurl}}}">{{#str}}customfields, koperedashboard_corporate{{/str}}</a>
     {{/cancreate}}
     <form method="get" action="{{listurl}}" class="my-3">
         <label for="corp-query">{{#str}}search{{/str}}</label>
@@ -29,7 +29,7 @@
             </tr></thead>
             <tbody>
                 {{#rows}}
-                    <tr><td><a href="{{url}}">{{name}}</a></td><td>{{idnumber}}</td><td>
+                    <tr><td><a href="{{{url}}}">{{name}}</a></td><td>{{idnumber}}</td><td>
                         {{#active}}{{#str}}active, koperedashboard_corporate{{/str}}{{/active}}
                         {{^active}}{{#str}}inactive, koperedashboard_corporate{{/str}}{{/active}}
                     </td></tr>

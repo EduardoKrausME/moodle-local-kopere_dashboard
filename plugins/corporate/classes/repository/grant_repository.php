@@ -74,4 +74,90 @@ final class grant_repository {
                 "grantstatus" => 1, "companystatus" => company_repository::ACTIVE]
         ));
     }
+
+    /**
+     * Return active permissions within the authorized company.
+     *
+     * @param int $companyid Company identifier.
+     * @param int $userid Target identifier.
+     * @return array
+     */
+    public function active_permissions(int $companyid, int $userid): array {
+        global $DB;
+        (new \koperedashboard_corporate\access\company_access())->require_permission($companyid, "managemanagers");
+        return $DB->get_fieldset_select("koperedashboard_corp_grant", "permission",
+            "companyid = :companyid AND userid = :userid AND status = 1",
+            ["companyid" => $companyid, "userid" => $userid]);
+    }
+
+    /**
+     * Check membership or prior authorization in the same company.
+     *
+     * @param int $companyid Company identifier.
+     * @param int $userid Target identifier.
+     * @return bool
+     */
+    public function is_candidate(int $companyid, int $userid): bool {
+        global $DB;
+        (new \koperedashboard_corporate\access\company_access())->require_permission($companyid, "managemanagers");
+        $params = ["companyid" => $companyid, "userid" => $userid];
+        return $DB->record_exists("koperedashboard_corp_member", $params + ["status" => 1])
+            || $DB->record_exists("koperedashboard_corp_grant", $params);
+    }
+
+    /**
+     * List managers with pagination, including revoked grants.
+     *
+     * @param int $companyid Company identifier.
+     * @param int $offset Offset.
+     * @param int $limit Page size.
+     * @return array
+     */
+    public function managers(int $companyid, int $offset, int $limit): array {
+        global $DB;
+        (new \koperedashboard_corporate\access\company_access())->require_permission($companyid, "managemanagers");
+        $from = " FROM {user} u WHERE u.deleted = 0 AND EXISTS (
+            SELECT 1 FROM {koperedashboard_corp_grant} g WHERE g.userid = u.id AND g.companyid = :companyid)";
+        $params = ["companyid" => $companyid];
+        return [
+            "total" => $DB->count_records_sql("SELECT COUNT(1)" . $from, $params),
+            "records" => $DB->get_records_sql("SELECT u.id, u.firstname, u.lastname, u.suspended" . $from
+                . " ORDER BY u.lastname, u.firstname, u.id", $params, max(0, $offset), min(100, max(1, $limit))),
+        ];
+    }
+
+    /**
+     * Search eligible users by name; delegated searches are company-scoped.
+     *
+     * @param int $companyid Company identifier.
+     * @param string $query Name query.
+     * @return array
+     */
+    public function candidates(int $companyid, string $query): array {
+        global $DB, $USER;
+        $access = new \koperedashboard_corporate\access\company_access();
+        $access->require_permission($companyid, "managemanagers");
+        if (\core_text::strlen(trim($query)) < 3) {
+            return [];
+        }
+        $like = "%" . $DB->sql_like_escape(trim($query)) . "%";
+        $params = ["actor" => $USER->id, "first" => $like, "last" => $like];
+        $where = "u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1 AND u.id <> :actor AND ("
+            . $DB->sql_like("u.firstname", ":first", false) . " OR " . $DB->sql_like("u.lastname", ":last", false) . ")";
+        if (!$access->is_global_manager()) {
+            $where .= " AND (EXISTS (SELECT 1 FROM {koperedashboard_corp_member} m
+                WHERE m.companyid = :membercompany AND m.userid = u.id AND m.status = 1)
+                OR EXISTS (SELECT 1 FROM {koperedashboard_corp_grant} g
+                WHERE g.companyid = :grantcompany AND g.userid = u.id))";
+            $params["membercompany"] = $companyid;
+            $params["grantcompany"] = $companyid;
+        }
+        $records = $DB->get_records_sql("SELECT u.id, u.firstname, u.lastname FROM {user} u WHERE " . $where
+            . " ORDER BY u.lastname, u.firstname, u.id", $params, 0, 30);
+        $service = new \koperedashboard_corporate\service\manager_service();
+        return array_filter($records, static function($user) use ($service, $companyid) {
+            return $service->can_edit_target($companyid, (int)$user->id)
+                && has_capability(\koperedashboard_corporate\access\company_access::VIEW, \context_system::instance(), $user->id);
+        });
+    }
 }

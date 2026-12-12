@@ -49,6 +49,9 @@ final class company_access {
     /** Company administration capability. */
     public const MANAGE_COMPANIES = "koperedashboard/corporate:managecompanies";
 
+    /** Manager delegation capability. */
+    public const MANAGE_MANAGERS = "koperedashboard/corporate:managemanagers";
+
     /**
      * Check the current session and the module entry capability.
      *
@@ -110,11 +113,15 @@ final class company_access {
         if ($permission === "view") {
             return $this->can_access($companyid);
         }
-        if ($permission !== "managecompanies" || !$this->can_access($companyid)) {
+        if (!$this->can_access($companyid)) {
+            return false;
+        }
+        $capabilities = self::operation_capabilities();
+        if (!isset($capabilities[$permission])) {
             return false;
         }
         global $USER;
-        return has_capability(self::MANAGE_COMPANIES, context_system::instance())
+        return has_capability($capabilities[$permission], context_system::instance())
             && ($this->is_global_manager()
                 || (new grant_repository())->has_grant((int)$USER->id, $companyid, $permission));
     }
@@ -184,5 +191,18 @@ final class company_access {
         if (!$this->can_create()) {
             throw new moodle_exception("accessdenied", "koperedashboard_corporate");
         }
+    }
+
+    /**
+     * Return the allowlist of implemented company operations.
+     *
+     * @return array
+     */
+    public static function operation_capabilities(): array {
+        return [
+            "view" => self::VIEW,
+            "managecompanies" => self::MANAGE_COMPANIES,
+            "managemanagers" => self::MANAGE_MANAGERS,
+        ];
     }
 }

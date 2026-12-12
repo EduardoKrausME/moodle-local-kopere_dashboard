@@ -73,7 +73,8 @@ final class company_service {
         )) {
             $errors["idnumber"] = get_string("duplicateidnumber", "koperedashboard_corporate");
         }
-        if (trim(clean_param((string)($data["name"] ?? ""), PARAM_TEXT)) === "" || \core_text::strlen((string)$data["name"]) > 255) {
+        if (trim(clean_param((string)($data["name"] ?? ""), PARAM_TEXT)) === ""
+                || \core_text::strlen((string)$data["name"]) > 255) {
             $errors["name"] = get_string("invalidfield", "koperedashboard_corporate");
         }
         $country = (string)($data["country"] ?? "");

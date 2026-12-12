@@ -5,14 +5,17 @@
 }}
 <section class="kopere_dashboard-card">
     <h2>{{name}}</h2>
-    {{#logo}}<img src="{{logo}}" class="img-fluid mb-3" width="160" alt="{{#str}}logo, koperedashboard_corporate{{/str}}">{{/logo}}
+    {{#logo}}<img src="{{{logo}}}" class="img-fluid mb-3" width="160" alt="{{#str}}logo, koperedashboard_corporate{{/str}}">{{/logo}}
     <p>{{#active}}{{#str}}active, koperedashboard_corporate{{/str}}{{/active}}
         {{^active}}{{#str}}inactive, koperedashboard_corporate{{/str}}{{/active}}</p>
     <dl>
         {{#fields}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/fields}}
         {{#customfields}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/customfields}}
     </dl>
-    {{#canedit}}<a class="btn btn-primary" href="{{editurl}}">{{#str}}editcompany, koperedashboard_corporate{{/str}}</a>{{/canedit}}
+    {{#canmanagemanagers}}
+        <a class="btn btn-secondary" href="{{{managersurl}}}">{{#str}}managers, koperedashboard_corporate{{/str}}</a>
+    {{/canmanagemanagers}}
+    {{#canedit}}<a class="btn btn-primary" href="{{{editurl}}}">{{#str}}editcompany, koperedashboard_corporate{{/str}}</a>{{/canedit}}
     {{#canstatus}}
         <form method="post" action="{{url}}" class="mt-3">
             <input type="hidden" name="id" value="{{id}}">
@@ -32,5 +35,5 @@
         </ul>
         {{^history}}<p>{{#str}}nohistory, koperedashboard_corporate{{/str}}</p>{{/history}}
     {{/showhistory}}
-    <a href="{{listurl}}" class="btn btn-link">{{#str}}companies, koperedashboard_corporate{{/str}}</a>
+    <a href="{{{listurl}}}" class="btn btn-link">{{#str}}companies, koperedashboard_corporate{{/str}}</a>
 </section>

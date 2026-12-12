@@ -91,6 +91,8 @@ $content = $OUTPUT->render_from_template("koperedashboard_corporate/company", [
     "logo" => company_logo::url($id),
     "active" => (int)$company->status === 1,
     "nextstatus" => (int)$company->status === 1 ? 0 : 1,
+    "canmanagemanagers" => $access->can_manage($id, "managemanagers"),
+    "managersurl" => new moodle_url("/local/kopere_dashboard/plugins/corporate/managers.php", ["id" => $id]),
     "canedit" => $access->can_manage($id, "managecompanies"),
     "canstatus" => $access->can_create(),
     "sesskey" => sesskey(),
