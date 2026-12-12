@@ -1,0 +1,150 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Central corporate authorization.
+ *
+ * @package    koperedashboard_corporate
+ * @copyright  2026 Eduardo Kraus {@link https://eduardokraus.com}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace koperedashboard_corporate\access;
+
+use context_system;
+use koperedashboard_corporate\repository\company_repository;
+use koperedashboard_corporate\repository\grant_repository;
+use local_kopere_dashboard\api\subplugin_manager;
+use moodle_exception;
+
+/** Enforces native capabilities and explicit company grants for the current session. */
+final class company_access {
+    /** Entry capability. */
+    public const VIEW = "koperedashboard/corporate:view";
+
+    /** Explicit global corporate administration capability. */
+    public const MANAGE_ALL = "koperedashboard/corporate:manageall";
+
+    /**
+     * Check the current session and the module entry capability.
+     *
+     * @return bool
+     */
+    public function can_view(): bool {
+        global $DB, $USER;
+        return isloggedin() && !isguestuser()
+            && subplugin_manager::is_plugin_enabled("koperedashboard_corporate")
+            && $DB->record_exists("user", ["id" => $USER->id, "deleted" => 0, "suspended" => 0, "confirmed" => 1])
+            && has_capability(self::VIEW, context_system::instance());
+    }
+
+    /**
+     * Check explicit global corporate access, including the normal Moodle site administrator override.
+     *
+     * @return bool
+     */
+    public function is_global_manager(): bool {
+        return $this->can_view() && has_capability(self::MANAGE_ALL, context_system::instance());
+    }
+
+    /**
+     * Check access to a company. Unknown and unauthorized identifiers are indistinguishable.
+     *
+     * @param int $companyid Company identifier.
+     * @return bool
+     */
+    public function can_access(int $companyid): bool {
+        global $USER;
+        if ($companyid <= 0 || !$this->can_view()) {
+            return false;
+        }
+        if ($this->is_global_manager()) {
+            return (new company_repository())->exists($companyid, false);
+        }
+        return (new grant_repository())->has_grant((int)$USER->id, $companyid, "view");
+    }
+
+    /**
+     * Require access to a company.
+     *
+     * @param int $companyid Company identifier.
+     */
+    public function require_access(int $companyid): void {
+        if (!$this->can_access($companyid)) {
+            throw new moodle_exception("accessdenied", "koperedashboard_corporate");
+        }
+    }
+
+    /**
+     * Check a supported operation. Stage one deliberately exposes no write operations.
+     *
+     * @param int $companyid Company identifier.
+     * @param string $permission Operation key.
+     * @return bool
+     */
+    public function can_manage(int $companyid, string $permission): bool {
+        return $permission === "view" && $this->can_access($companyid);
+    }
+
+    /**
+     * Require a supported operation.
+     *
+     * @param int $companyid Company identifier.
+     * @param string $permission Operation key.
+     */
+    public function require_permission(int $companyid, string $permission): void {
+        if (!$this->can_manage($companyid, $permission)) {
+            throw new moodle_exception("accessdenied", "koperedashboard_corporate");
+        }
+    }
+
+    /**
+     * Return company identifiers visible to the current session.
+     *
+     * @return int[]
+     */
+    public function get_allowed_company_ids(): array {
+        global $USER;
+        if (!$this->can_view()) {
+            return [];
+        }
+        if ($this->is_global_manager()) {
+            return (new company_repository())->all_ids();
+        }
+        return (new grant_repository())->company_ids((int)$USER->id, "view");
+    }
+
+    /**
+     * Check a membership resource using its identifier and the requested company.
+     * Only explicitly supported resource types may be inspected.
+     *
+     * @param int $companyid Company identifier.
+     * @param string $resource Resource type.
+     * @param int $resourceid Resource identifier.
+     * @return bool
+     */
+    public function can_access_resource(int $companyid, string $resource, int $resourceid): bool {
+        global $DB;
+        if ($resourceid <= 0 || !$this->can_access($companyid)) {
+            return false;
+        }
+        if ($resource === "member") {
+            return $DB->record_exists("koperedashboard_corp_member", ["id" => $resourceid, "companyid" => $companyid]);
+        }
+        // Grant records are not exposed to delegated managers in the foundation.
+        return false;
+    }
+}

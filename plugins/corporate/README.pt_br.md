@@ -1,0 +1,26 @@
+# Gestão corporativa — etapa 01
+
+Subplugin interno do Kopere Dashboard, GPL v3 ou posterior. Componente `koperedashboard_corporate`.
+Requer Moodle 4.5 LTS e Kopere Dashboard build 2026120800 ou superior.
+A instalação utiliza o upgrade nativo, sem alteração da versão do plugin principal.
+Não há endpoints externos, operações de escrita, atribuições automáticas de papéis, cobranças ou tarefas agendadas.
+
+## Dados e autorização
+
+- `koperedashboard_corp_company`: dados institucionais, identificador interno único e referência opcional e única à coorte.
+- `koperedashboard_corp_member`: vínculo único entre empresa e usuário, situação e datas.
+- `koperedashboard_corp_grant`: autorização única por empresa, usuário e operação, independente do vínculo de colaborador. Apenas `view` é reconhecida inicialmente.
+
+Status 1 representa ativo e 0 inativo. As chaves XMLDB descrevem relacionamentos; a validação no serviço continua obrigatória porque o Moodle não impõe todas as chaves estrangeiras em todos os bancos.
+
+A capability de sistema `koperedashboard/corporate:view` permite entrada. O acesso delegado exige adicionalmente empresa e autorização `view` ativas. `manageall` junto com `view` permite leitura corporativa global, inclusive empresas inativas, respeitando a exceção nativa do administrador do site. Nenhuma capability global do Dashboard é atribuída. Revogação e suspensão são verificadas a cada acesso. Operações desconhecidas são negadas. Os repositórios são internos; as futuras operações devem verificar empresa e recurso, limitar consultas por empresa e revalidar antes de escrever.
+
+Vínculo de colaborador não concede autorização administrativa. Coortes e grupos serão projeções nativas, não fronteiras de segurança. Não há duplicação de informações acadêmicas; cursos compartilhados não possuem históricos acadêmicos separados por empresa.
+
+Os campos de contato estão reservados a informações institucionais nesta etapa, sem interface de entrada. Antes de permitir contatos pessoais ou dados de empresário individual na etapa 02, definir vínculo de titular, retenção e exclusão, ampliando a Privacy API. O provider atual exporta e remove vínculos e autorizações pessoais no contexto de sistema aprovado, sem excluir contas Moodle. Futuras sincronizações com coortes e grupos devem ampliar esses fluxos.
+
+O módulo utiliza menu e layout do Dashboard, sem KPI global. A pesquisa de auditoria central não possui escopo empresarial e não deve ser exposta a gestores. Auditoria empresarial, arquivos, eventos, serviços e transações serão introduzidos apenas nas etapas autorizadas. O layout existente contém URL externa de logotipo; o subplugin não adiciona dependência externa.
+
+## Validação
+
+Executar PHPUnit Moodle para o componente e o validador oficial em modo check. A CI existente contém versões anteriores ao requisito mínimo deste subplugin; não modificar o plugin principal ou workflows sem autorização separada.
