@@ -166,9 +166,8 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
         $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
         $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
         $table->add_key("catalogfk", XMLDB_KEY_FOREIGN, ["catalogid"], "koperedashboard_corp_course", ["id"]);
-        $table->add_key("groupfk", XMLDB_KEY_FOREIGN, ["groupid"], "groups", ["id"]);
+        $table->add_key("groupfk", XMLDB_KEY_FOREIGN_UNIQUE, ["groupid"], "groups", ["id"]);
         $table->add_index("companycodeuniq", XMLDB_INDEX_UNIQUE, ["companyid", "catalogid", "idnumber"]);
-        $table->add_index("groupuniq", XMLDB_INDEX_UNIQUE, ["groupid"]);
         $table->add_index("markeruniq", XMLDB_INDEX_UNIQUE, ["groupmarker"]);
         $table->add_index("companystatus", XMLDB_INDEX_NOTUNIQUE, ["companyid", "status"]);
         $table->add_index("catalogstatus", XMLDB_INDEX_NOTUNIQUE, ["catalogid", "status"]);
@@ -198,8 +197,7 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
         $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
         $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
         $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
-        $table->add_key("catalogfk", XMLDB_KEY_FOREIGN, ["catalogid"], "koperedashboard_corp_course", ["id"]);
-        $table->add_index("cataloguniq", XMLDB_INDEX_UNIQUE, ["catalogid"]);
+        $table->add_key("catalogfk", XMLDB_KEY_FOREIGN_UNIQUE, ["catalogid"], "koperedashboard_corp_course", ["id"]);
         $table->add_index("enroluniq", XMLDB_INDEX_UNIQUE, ["enrolid"]);
         $table->add_index("markeruniq", XMLDB_INDEX_UNIQUE, ["marker"]);
         if (!$dbman->table_exists($table)) {
@@ -307,8 +305,7 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
         $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
         $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
         $table->add_key("companyfk", XMLDB_KEY_FOREIGN, ["companyid"], "koperedashboard_corp_company", ["id"]);
-        $table->add_key("catalogfk", XMLDB_KEY_FOREIGN, ["catalogid"], "koperedashboard_corp_course", ["id"]);
-        $table->add_index("cataloguniq", XMLDB_INDEX_UNIQUE, ["catalogid"]);
+        $table->add_key("catalogfk", XMLDB_KEY_FOREIGN_UNIQUE, ["catalogid"], "koperedashboard_corp_course", ["id"]);
         $table->add_index("companystatus", XMLDB_INDEX_NOTUNIQUE, ["companyid", "status"]);
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);

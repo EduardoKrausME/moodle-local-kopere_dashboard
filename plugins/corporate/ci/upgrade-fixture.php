@@ -100,6 +100,14 @@ if ($mode === "seed") {
     foreach ($snapshot as $table => $before) {
         $after = (array)$DB->get_record($table, ["id" => $before["id"]], "*", MUST_EXIST);
         foreach ($before as $field => $value) {
+            // Core invalidates the course cache during upgrades. Its revision may advance,
+            // but all other persisted values must remain identical.
+            if ($table === "course" && $field === "cacherev") {
+                if (!array_key_exists($field, $after) || (int)$after[$field] < (int)$value) {
+                    throw new \RuntimeException("Course cache revision regressed.");
+                }
+                continue;
+            }
             if (!array_key_exists($field, $after) || $after[$field] !== $value) {
                 throw new \RuntimeException("Historical record changed: " . $table . "." . $field);
             }

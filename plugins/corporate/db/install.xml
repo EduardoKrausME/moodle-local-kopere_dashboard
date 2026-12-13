@@ -24,12 +24,11 @@
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
                 <KEY NAME="contactuserfk" TYPE="foreign" FIELDS="contactuserid" REFTABLE="user" REFFIELDS="id"/>
-                <KEY NAME="cohortfk" TYPE="foreign" FIELDS="cohortid" REFTABLE="cohort" REFFIELDS="id"/>
+                <KEY NAME="cohortfk" TYPE="foreign-unique" FIELDS="cohortid" REFTABLE="cohort" REFFIELDS="id"/>
             </KEYS>
             <INDEXES>
                 <INDEX NAME="idnumberuniq" UNIQUE="true" FIELDS="idnumber"/>
                 <INDEX NAME="statusname" UNIQUE="false" FIELDS="status,name"/>
-                <INDEX NAME="cohortuniq" UNIQUE="true" FIELDS="cohortid"/>
             </INDEXES>
         </TABLE>
         <TABLE NAME="koperedashboard_corp_member" COMMENT="User membership of corporate organisations.">
@@ -205,11 +204,10 @@
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
                 <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
                 <KEY NAME="catalogfk" TYPE="foreign" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
-                <KEY NAME="groupfk" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+                <KEY NAME="groupfk" TYPE="foreign-unique" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
             </KEYS>
             <INDEXES>
                 <INDEX NAME="companycodeuniq" UNIQUE="true" FIELDS="companyid,catalogid,idnumber"/>
-                <INDEX NAME="groupuniq" UNIQUE="true" FIELDS="groupid"/>
                 <INDEX NAME="markeruniq" UNIQUE="true" FIELDS="groupmarker"/>
                 <INDEX NAME="companystatus" UNIQUE="false" FIELDS="companyid,status"/>
                 <INDEX NAME="catalogstatus" UNIQUE="false" FIELDS="catalogid,status"/>
@@ -228,10 +226,9 @@
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
                 <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
-                <KEY NAME="catalogfk" TYPE="foreign" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
+                <KEY NAME="catalogfk" TYPE="foreign-unique" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
             </KEYS>
             <INDEXES>
-                <INDEX NAME="cataloguniq" UNIQUE="true" FIELDS="catalogid"/>
                 <INDEX NAME="enroluniq" UNIQUE="true" FIELDS="enrolid"/>
                 <INDEX NAME="markeruniq" UNIQUE="true" FIELDS="marker"/>
             </INDEXES>
@@ -334,10 +331,9 @@
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
                 <KEY NAME="companyfk" TYPE="foreign" FIELDS="companyid" REFTABLE="koperedashboard_corp_company" REFFIELDS="id"/>
-                <KEY NAME="catalogfk" TYPE="foreign" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
+                <KEY NAME="catalogfk" TYPE="foreign-unique" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
             </KEYS>
             <INDEXES>
-                <INDEX NAME="cataloguniq" UNIQUE="true" FIELDS="catalogid"/>
                 <INDEX NAME="companystatus" UNIQUE="false" FIELDS="companyid,status"/>
             </INDEXES>
         </TABLE>
@@ -368,13 +364,12 @@
                 <KEY NAME="catalogfk" TYPE="foreign" FIELDS="catalogid" REFTABLE="koperedashboard_corp_course" REFFIELDS="id"/>
                 <KEY NAME="offerfk" TYPE="foreign" FIELDS="offerid" REFTABLE="koperedashboard_corp_offer" REFFIELDS="id"/>
                 <KEY NAME="userfk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
-                <KEY NAME="licensefk" TYPE="foreign" FIELDS="licenseid" REFTABLE="koperedashboard_corp_license" REFFIELDS="id"/>
+                <KEY NAME="licensefk" TYPE="foreign-unique" FIELDS="licenseid" REFTABLE="koperedashboard_corp_license" REFFIELDS="id"/>
             </KEYS>
             <INDEXES>
                 <INDEX NAME="requestuniq" UNIQUE="true" FIELDS="requestkey"/>
                 <INDEX NAME="companystatus" UNIQUE="false" FIELDS="companyid,status"/>
                 <INDEX NAME="companyuser" UNIQUE="false" FIELDS="companyid,userid"/>
-                <INDEX NAME="licenseuniq" UNIQUE="true" FIELDS="licenseid"/>
                 <INDEX NAME="reconcileidx" UNIQUE="false" FIELDS="status,lastcheck"/>
             </INDEXES>
         </TABLE>
