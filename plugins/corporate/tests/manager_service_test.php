@@ -135,4 +135,153 @@ final class manager_service_test extends advanced_testcase {
         $this->expectException(\moodle_exception::class);
         $service->save($a, (int)$target->id, ["view", "managemanagers"]);
     }
+
+    /**
+     * An old manager form cannot restore a permission revoked by another administrator.
+     */
+    public function test_stale_edit_cannot_restore_revoked_grant(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $company = $this->company("A");
+        $target = $this->actor();
+        $service = new manager_service();
+        $service->save($company, (int)$target->id, ["view", "manageusers"]);
+        $state = $service->edit_state($company, (int)$target->id);
+        $service->save($company, (int)$target->id, ["view"]);
+        $before = $DB->get_records("koperedashboard_corp_grant", ["companyid" => $company], "id ASC");
+        try {
+            $service->save($company, (int)$target->id, ["view", "manageusers"], $state["revision"]);
+            $this->fail("Expected stale manager edit rejection.");
+        } catch (\moodle_exception $exception) {
+            $this->assertSame("previewchanged", $exception->errorcode);
+        }
+        $this->assertEquals($before, $DB->get_records("koperedashboard_corp_grant", ["companyid" => $company], "id ASC"));
+        $this->assertSame(["view"], $service->edit_state($company, (int)$target->id)["permissions"]);
+    }
+
+    /**
+     * Loss of a delegable permission invalidates even a form for an unchanged target.
+     */
+    public function test_actor_permission_change_invalidates_edit(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $company = $this->company("A");
+        $actor = $this->actor();
+        $target = $this->actor();
+        $service = new manager_service();
+        $service->save($company, (int)$actor->id, ["view", "managemanagers", "manageusers"]);
+        $service->save($company, (int)$target->id, ["view"]);
+        $this->setUser($actor);
+        $state = $service->edit_state($company, (int)$target->id);
+        $this->assertArrayHasKey("manageusers", $state["delegable"]);
+        $this->setAdminUser();
+        $service->save($company, (int)$actor->id, ["view", "managemanagers"]);
+        $this->setUser($actor);
+        $this->assertArrayNotHasKey("manageusers", $service->edit_state($company, (int)$target->id)["delegable"]);
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string("previewchanged", "koperedashboard_corporate"));
+        $service->save($company, (int)$target->id, [], $state["revision"]);
+    }
+
+    /**
+     * A revision cannot be replayed across companies, actors or targets.
+     */
+    public function test_edit_revision_is_bound_to_scope(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $a = $this->company("A");
+        $b = $this->company("B");
+        $actor = $this->actor();
+        $target = $this->actor();
+        $other = $this->actor();
+        $service = new manager_service();
+        $service->save($a, (int)$actor->id, ["view", "managemanagers"]);
+        foreach ([$a, $b] as $company) {
+            $service->save($company, (int)$target->id, ["view"]);
+        }
+        $service->save($a, (int)$other->id, ["view"]);
+        $revision = $service->edit_state($a, (int)$target->id)["revision"];
+        $this->assertNotSame($revision, $service->edit_state($b, (int)$target->id)["revision"]);
+        $this->assertNotSame($revision, $service->edit_state($a, (int)$other->id)["revision"]);
+        $this->setUser($actor);
+        $this->assertNotSame($revision, $service->edit_state($a, (int)$target->id)["revision"]);
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string("previewchanged", "koperedashboard_corporate"));
+        $service->save($a, (int)$target->id, [], $revision);
+    }
+
+    /**
+     * Fresh edits remain usable, but revoke and regrant cannot revive a stale revision.
+     */
+    public function test_current_edit_and_regrant_revision(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $company = $this->company("A");
+        $target = $this->actor();
+        $service = new manager_service();
+        $service->save($company, (int)$target->id, ["view"]);
+        $old = $service->edit_state($company, (int)$target->id)["revision"];
+        $service->save($company, (int)$target->id, [], $old);
+        $service->save($company, (int)$target->id, ["view"]);
+        $current = $service->edit_state($company, (int)$target->id);
+        $this->assertNotSame($old, $current["revision"]);
+        $this->assertSame(["view"], $current["permissions"]);
+        $service->save($company, (int)$target->id, ["view"], $current["revision"]);
+        $this->assertSame($current, $service->edit_state($company, (int)$target->id));
+        $service->save($company, (int)$target->id, ["view", "manageusers"], $current["revision"]);
+        $this->assertSame(["manageusers", "view"], $service->edit_state($company, (int)$target->id)["permissions"]);
+        $this->assertEquals(2, $DB->count_records("koperedashboard_corp_grant", ["companyid" => $company, "status" => 1]));
+    }
+
+    /**
+     * Empty or forged edit revisions cannot silently fall back to an immediate write.
+     */
+    public function test_missing_edit_revision_rejected(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $company = $this->company("A");
+        $target = $this->actor();
+        $service = new manager_service();
+        $service->save($company, (int)$target->id, ["view"]);
+        $before = $service->edit_state($company, (int)$target->id);
+        foreach (["", str_repeat("0", 64)] as $revision) {
+            try {
+                $service->save($company, (int)$target->id, [], $revision);
+                $this->fail("Expected invalid revision rejection.");
+            } catch (\moodle_exception $exception) {
+                $this->assertSame("previewchanged", $exception->errorcode);
+            }
+            $this->assertSame($before, $service->edit_state($company, (int)$target->id));
+        }
+    }
+
+    /**
+     * Revoking and restoring the actor's grant cannot revive an old delegated edit.
+     */
+    public function test_actor_regrant_invalidates_revision(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $company = $this->company("A");
+        $actor = $this->actor();
+        $target = $this->actor();
+        $service = new manager_service();
+        $permissions = ["view", "managemanagers", "manageusers"];
+        $service->save($company, (int)$actor->id, $permissions);
+        $service->save($company, (int)$target->id, ["view"]);
+        $this->setUser($actor);
+        $old = $service->edit_state($company, (int)$target->id);
+        $this->setAdminUser();
+        $service->save($company, (int)$actor->id, ["view"]);
+        $service->save($company, (int)$actor->id, $permissions);
+        $this->setUser($actor);
+        $current = $service->edit_state($company, (int)$target->id);
+        $this->assertSame($old["delegable"], $current["delegable"]);
+        $this->assertSame($old["permissions"], $current["permissions"]);
+        $this->assertNotSame($old["revision"], $current["revision"]);
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string("previewchanged", "koperedashboard_corporate"));
+        $service->save($company, (int)$target->id, [], $old["revision"]);
+    }
 }

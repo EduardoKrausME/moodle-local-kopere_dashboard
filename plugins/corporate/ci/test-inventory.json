@@ -11,10 +11,10 @@
   "invite_service_test": 1,
   "license_service_test": 5,
   "license_terms_test": 3,
-  "manager_service_test": 3,
+  "manager_service_test": 9,
   "member_service_test": 3,
   "notification_service_test": 9,
   "payment_service_test": 7,
   "progress_service_test": 9,
-  "report_service_test": 10
+  "report_service_test": 11
 }

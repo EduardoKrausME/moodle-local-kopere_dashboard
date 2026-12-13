@@ -104,13 +104,51 @@ final class manager_service {
     }
 
     /**
+     * Capture the exact permissions displayed by a manager edit form.
+     *
+     * The revision is a concurrency check, not an authorization credential.
+     * Always revalidate the actor, target and native capabilities before writing.
+     *
+     * @param int $companyid Company identifier.
+     * @param int $userid Target identifier.
+     * @return array Permissions, delegable operations and revision.
+     */
+    public function edit_state(int $companyid, int $userid): array {
+        global $DB, $USER;
+        $this->require_target($companyid, $userid);
+        $allowed = $this->delegable($companyid);
+        $records = $DB->get_records("koperedashboard_corp_grant",
+            ["companyid" => $companyid, "userid" => $userid], "id ASC", "id, permission, status, timemodified");
+        $permissions = [];
+        $state = [];
+        foreach ($records as $record) {
+            $state[] = [(int)$record->id, $record->permission, (int)$record->status, (int)$record->timemodified];
+            if ((int)$record->status === 1) {
+                $permissions[] = $record->permission;
+            }
+        }
+        $actorstate = [];
+        $actorrecords = $DB->get_records("koperedashboard_corp_grant",
+            ["companyid" => $companyid, "userid" => $USER->id], "id ASC", "id, permission, status, timemodified");
+        foreach ($actorrecords as $record) {
+            $actorstate[] = [(int)$record->id, $record->permission, (int)$record->status, (int)$record->timemodified];
+        }
+        sort($permissions, SORT_STRING);
+        $revision = hash("sha256", json_encode([
+            (int)$USER->id, $companyid, $userid, $allowed, $actorstate, $state,
+        ], JSON_THROW_ON_ERROR));
+        return ["permissions" => $permissions, "delegable" => $allowed, "revision" => $revision];
+    }
+
+    /**
      * Change supported permissions atomically, preserving unknown future permissions.
      *
      * @param int $companyid Company identifier.
      * @param int $userid Target identifier.
      * @param array $permissions Desired keys; empty revokes supported grants.
+     * @param string|null $revision Expected edit state; null for trusted immediate service operations.
      */
-    public function save(int $companyid, int $userid, array $permissions): void {
+    public function save(int $companyid, int $userid, array $permissions, ?string $revision = null): void {
         global $DB;
         $this->require_target($companyid, $userid);
         $lock = \core\lock\lock_config::get_lock_factory("koperedashboard_corporate")->get_lock("companies", 10);
@@ -120,6 +158,9 @@ final class manager_service {
         try {
             $this->require_target($companyid, $userid);
             $allowed = $this->delegable($companyid);
+            if ($revision !== null && !hash_equals($this->edit_state($companyid, $userid)["revision"], $revision)) {
+                throw new moodle_exception("previewchanged", "koperedashboard_corporate");
+            }
             foreach ($permissions as $permission) {
                 if (!is_string($permission) || !isset($allowed[$permission])) {
                     throw new moodle_exception("accessdenied", "koperedashboard_corporate");
@@ -154,7 +195,7 @@ final class manager_service {
                         $status = (int)in_array($key, $permissions, true);
                         if ($record && (int)$record->status !== $status) {
                             $record->status = $status;
-                            $record->timemodified = time();
+                            $record->timemodified = max(time(), (int)$record->timemodified + 1);
                             $DB->update_record("koperedashboard_corp_grant", $record);
                             $grantid = (int)$record->id;
                         } else if (!$record && $status) {

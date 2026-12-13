@@ -225,4 +225,48 @@ final class report_service_test extends advanced_testcase {
         \koperedashboard_corporate\export\private_download::validate($path, "corporate-report.pdf");
     }
 
+
+    /**
+     * A manager may read two companies but export only the company with an export grant.
+     */
+    public function test_multi_company_export_scope(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $a = $this->fixture("A", "Alice");
+        $b = $this->fixture("B", "Bob");
+        $actor = $this->getDataGenerator()->create_user();
+        $role = $this->getDataGenerator()->create_role();
+        $context = \context_system::instance();
+        foreach ([company_access::VIEW, company_access::EXPORT_REPORTS, company_access::MANAGE_USERS] as $capability) {
+            assign_capability($capability, CAP_ALLOW, $role, $context->id);
+        }
+        role_assign($role, $actor->id, $context->id);
+        $manager = new \koperedashboard_corporate\service\manager_service();
+        $manager->save($a, (int)$actor->id, ["view", "manageusers", "exportreports"]);
+        $manager->save($b, (int)$actor->id, ["view", "manageusers"]);
+        $this->setUser($actor);
+        $service = new report_service();
+        $first = $service->snapshot("members", ["companyid" => $a], ["name"], true);
+        $second = $service->snapshot("members", ["companyid" => $b], ["name"]);
+        $this->assertSame(1, $first["total"]);
+        $this->assertSame(1, $second["total"]);
+        $this->assertStringContainsString("Alice", $first["rows"][0]["name"]);
+        $this->assertStringContainsString("Bob", $second["rows"][0]["name"]);
+        try {
+            (new report_exporter())->generate("members", ["companyid" => $b], ["name"], "csv");
+            $this->fail("Expected company-specific export access denial.");
+        } catch (\moodle_exception $exception) {
+            $this->assertSame("accessdenied", $exception->errorcode);
+        }
+        $this->setAdminUser();
+        $manager->save($a, (int)$actor->id, ["view", "manageusers"]);
+        $this->setUser($actor);
+        $this->assertSame(1, $service->snapshot("members", ["companyid" => $a], ["name"])["total"]);
+        $this->assertSame(1, $service->snapshot("members", ["companyid" => $b], ["name"])["total"]);
+        $this->assertEquals(0, $DB->get_field("koperedashboard_corp_grant", "status",
+            ["companyid" => $a, "userid" => $actor->id, "permission" => "exportreports"], MUST_EXIST));
+        $this->expectException(\moodle_exception::class);
+        (new report_exporter())->generate("members", ["companyid" => $a], ["name"], "csv");
+    }
 }
