@@ -72,6 +72,9 @@ final class enrolment_service {
             }
             $groups->require_group($target, $courseid);
         }
+        if ($action === "repair" && (!$catalog->companystatus || !$catalog->catalogstatus)) {
+            throw new moodle_exception("accessdenied", "koperedashboard_corporate");
+        }
         $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["companyid" => $companyid, "catalogid" => $catalogid]);
         $instance = $mapping ? $native->checked($mapping, $courseid) : null;
         $items = [];
@@ -143,6 +146,12 @@ final class enrolment_service {
             if ($binding->status) {
                 if ((int)$allocation->status !== license_terms::COMMITTED) {
                     throw new moodle_exception("corporateenrolconflict", "koperedashboard_corporate");
+                }
+                if ($action !== "suspend" && !(new enrolment_allocation())->valid($lot)) {
+                    throw new moodle_exception("corporateenrolcapacity", "koperedashboard_corporate");
+                }
+                if ($action === "repair" && (!$source->status || ($source->timeend && time() >= $source->timeend))) {
+                    throw new moodle_exception("accessdenied", "koperedashboard_corporate");
                 }
                 $present = $groups->owned($source, $binding, $action !== "repair");
                 if ($action === "repair") {

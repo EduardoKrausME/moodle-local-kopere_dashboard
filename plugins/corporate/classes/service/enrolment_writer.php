@@ -29,7 +29,7 @@ use moodle_exception;
 use stdClass;
 
 /**
- * Execute one item only from the transactional confirmation workflow.
+ * Execute verified enrolment transitions under the shared corporate lock.
  */
 final class enrolment_writer {
     /**
@@ -60,12 +60,7 @@ final class enrolment_writer {
             $groups->require_group($source, $courseid);
         }
         if ($operation === "suspend") {
-            $groups->remove($source, $binding);
-            $plugin->update_user_enrol($instance, $userid, ENROL_USER_SUSPENDED);
-            role_unassign($mapping->roleid, $userid, \context_course::instance($courseid)->id,
-                "enrol_self", $instance->id);
-            $allocations->change($binding, false);
-            $binding->status = 0;
+            $this->suspend_owned($binding, $mapping, $instance, $source);
         } else if ($operation === "repair") {
             // Missing projection only; do not adopt or recreate native enrolments.
             $groups->require_capacity($source, 0);
@@ -110,10 +105,80 @@ final class enrolment_writer {
             $binding->status = 1;
             $groups->add($target, $binding);
         }
+        $this->persist($binding, $mapping, $instance, $operation);
+    }
+
+    /**
+     * Reconcile a stored binding under the shared lock.
+     *
+     * This internal path can only suspend an intact, expired corporate entitlement.
+     * It cannot grant, resume, adopt, repair or delete a native enrolment.
+     *
+     * @param int $bindingid Binding identifier.
+     * @return string Outcome.
+     */
+    public function reconcile(int $bindingid): string {
+        return (new member_service())->locked(function() use ($bindingid) {
+            global $DB;
+            $binding = $DB->get_record("koperedashboard_corp_enrol", ["id" => $bindingid]);
+            if (!$binding) {
+                return "none";
+            }
+            $state = (new enrolment_consistency())->inspect_record($binding);
+            if ($state !== "expired") {
+                return $state;
+            }
+            $catalog = $DB->get_record("koperedashboard_corp_course", [
+                "id" => $binding->catalogid, "companyid" => $binding->companyid,
+            ], "*", MUST_EXIST);
+            $mapping = $DB->get_record("koperedashboard_corp_enrolinst", [
+                "id" => $binding->instanceid, "companyid" => $binding->companyid, "catalogid" => $binding->catalogid,
+            ], "*", MUST_EXIST);
+            $source = $DB->get_record("koperedashboard_corp_class", [
+                "id" => $binding->classid, "companyid" => $binding->companyid, "catalogid" => $binding->catalogid,
+            ], "*", MUST_EXIST);
+            $instance = (new enrolment_instance())->checked($mapping, (int)$catalog->courseid);
+            $this->suspend_owned($binding, $mapping, $instance, $source);
+            $this->persist($binding, $mapping, $instance, "expired");
+            return "suspended";
+        });
+    }
+
+    /**
+     * Suspend only the verified native enrolment, owned role and group.
+     *
+     * @param stdClass $binding Binding.
+     * @param stdClass $mapping Instance mapping.
+     * @param stdClass $instance Native instance.
+     * @param stdClass $source Owned class.
+     */
+    private function suspend_owned(stdClass $binding, stdClass $mapping, stdClass $instance, stdClass $source): void {
+        (new enrolment_instance())->user_record($binding, $mapping, $instance);
+        $groups = new enrolment_group();
+        $groups->require_group($source, (int)$instance->courseid);
+        $groups->owned($source, $binding, true);
+        $groups->remove($source, $binding);
+        enrol_get_plugin("self")->update_user_enrol($instance, $binding->userid, ENROL_USER_SUSPENDED);
+        role_unassign($mapping->roleid, $binding->userid, \context_course::instance($instance->courseid)->id,
+            "enrol_self", $instance->id);
+        (new enrolment_allocation())->change($binding, false);
+        $binding->status = 0;
+    }
+
+    /**
+     * Persist a verified transition and its audit event.
+     *
+     * @param stdClass $binding Binding.
+     * @param stdClass $mapping Instance mapping.
+     * @param stdClass $instance Native instance.
+     * @param string $operation Audit action.
+     */
+    private function persist(stdClass $binding, stdClass $mapping, stdClass $instance, string $operation): void {
+        global $DB;
         $binding->revision = (int)$binding->revision + 1;
         $binding->timemodified = time();
         $DB->update_record("koperedashboard_corp_enrol", $binding);
-        $native->user_record($binding, $mapping, $instance);
+        (new enrolment_instance())->user_record($binding, $mapping, $instance);
         enrolment_service::audit($binding, $operation);
     }
 }

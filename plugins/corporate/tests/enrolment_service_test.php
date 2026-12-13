@@ -40,6 +40,9 @@ use koperedashboard_corporate\service\member_service;
  * @covers \koperedashboard_corporate\repository\enrolment_repository
  * @covers \koperedashboard_corporate\service\dashboard_service
  * @covers \koperedashboard_corporate\service\enrolment_instance
+ * @covers \koperedashboard_corporate\service\enrolment_writer
+ * @covers \koperedashboard_corporate\service\enrolment_consistency
+ * @covers \koperedashboard_corporate\task\reconcile_enrolments
  */
 final class enrolment_service_test extends advanced_testcase {
     /**
@@ -47,16 +50,19 @@ final class enrolment_service_test extends advanced_testcase {
      *
      * @param bool $reusable Reuse policy.
      * @param int $quantity Lot capacity.
+     * @param \stdClass|null $existingcourse Existing shared course.
+     * @param string $code Company identifier.
      * @return array
      */
-    private function fixture(bool $reusable = true, int $quantity = 2): array {
+    private function fixture(bool $reusable = true, int $quantity = 2,
+            ?\stdClass $existingcourse = null, string $code = "COMPANY"): array {
         global $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
         set_config("enrol_plugins_enabled", implode(",", array_unique(array_merge(array_keys(enrol_get_plugins(true)), ["self"]))));
-        $course = $this->getDataGenerator()->create_course();
+        $course = $existingcourse ?? $this->getDataGenerator()->create_course();
         $company = (int)$DB->insert_record("koperedashboard_corp_company", (object)[
-            "name" => "Company", "idnumber" => "COMPANY", "status" => 1,
+            "name" => $code, "idnumber" => $code, "status" => 1,
             "timecreated" => time(), "timemodified" => time(),
         ]);
         (new catalog_service())->set_active($company, [(int)$course->id], true);
@@ -258,5 +264,193 @@ final class enrolment_service_test extends advanced_testcase {
             "enrol_self", $mapping->enrolid);
         $this->expectException(\moodle_exception::class);
         $service->plan($company, $catalog, $a, [$student], "enrol");
+    }
+
+    /**
+     * Expiration preserves both external and other-company origins and academic grades.
+     */
+    public function test_expiry_preserves_independent_origins(): void {
+        global $DB, $CFG;
+        [$company, $catalog, $a, $b, $lot, $course] = $this->fixture();
+        [$other, $othercatalog, $otherclass] = $this->fixture(true, 2, $course, "OTHER");
+        $userid = $this->member($company);
+        (new member_service())->set_active($other, $userid, true);
+        $this->getDataGenerator()->enrol_user($userid, $course->id);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $service->confirm($service->plan($other, $othercatalog, $otherclass, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["companyid" => $company, "userid" => $userid],
+            "*", MUST_EXIST);
+        $second = $DB->get_record("koperedashboard_corp_enrol", ["companyid" => $other, "userid" => $userid],
+            "*", MUST_EXIST);
+        $manual = $DB->get_record_sql("SELECT ue.* FROM {user_enrolments} ue JOIN {enrol} e ON e.id = ue.enrolid
+            WHERE ue.userid = :userid AND e.courseid = :courseid AND e.enrol = :method",
+            ["userid" => $userid, "courseid" => $course->id, "method" => "manual"], MUST_EXIST);
+        require_once($CFG->libdir . "/gradelib.php");
+        $item = \grade_item::fetch_course_item($course->id);
+        $item->update_final_grade($userid, 83, "test");
+        $grade = $DB->get_record("grade_grades", ["itemid" => $item->id, "userid" => $userid], "*", MUST_EXIST);
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        $checker = new enrolment_consistency();
+        $this->assertSame("expired", $checker->inspect($company, $catalog, $userid));
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("suspended", $writer->reconcile((int)$binding->id));
+        $this->assertSame("ok", $checker->inspect($company, $catalog, $userid));
+        $this->assertSame("ok", $checker->inspect($other, $othercatalog, $userid));
+        $this->assertEquals($second, $DB->get_record("koperedashboard_corp_enrol", ["id" => $second->id]));
+        $this->assertEquals(ENROL_USER_ACTIVE, $DB->get_field("user_enrolments", "status", ["id" => $second->ueid]));
+        $this->assertEquals(ENROL_USER_SUSPENDED, $DB->get_field("user_enrolments", "status", ["id" => $binding->ueid]));
+        $this->assertEquals($manual, $DB->get_record("user_enrolments", ["id" => $manual->id]));
+        $this->assertEquals($grade, $DB->get_record("grade_grades", ["id" => $grade->id]));
+        $this->assertEquals(0, $DB->get_field("koperedashboard_corp_alloc", "status", ["id" => $binding->allocid]));
+        $ledger = $DB->count_records("koperedashboard_corp_ledger");
+        $this->assertSame("ok", $writer->reconcile((int)$binding->id));
+        $this->assertSame($ledger, $DB->count_records("koperedashboard_corp_ledger"));
+    }
+
+    /**
+     * An externally suspended enrolment is never automatically reactivated.
+     */
+    public function test_external_suspension_is_not_reactivated(): void {
+        global $DB;
+        [$company, $catalog, $a] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["id" => $binding->instanceid], "*", MUST_EXIST);
+        $instance = $DB->get_record("enrol", ["id" => $mapping->enrolid], "*", MUST_EXIST);
+        enrol_get_plugin("self")->update_user_enrol($instance, $userid, ENROL_USER_SUSPENDED);
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("conflict", $writer->reconcile((int)$binding->id));
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+        $this->assertEquals(ENROL_USER_SUSPENDED, $DB->get_field("user_enrolments", "status", ["id" => $binding->ueid]));
+        $this->expectException(\moodle_exception::class);
+        $service->plan($company, $catalog, $a, [$userid], "enrol");
+    }
+
+    /**
+     * A deleted group is reported rather than recreated.
+     */
+    public function test_deleted_group_is_not_recreated(): void {
+        global $DB, $CFG;
+        [$company, $catalog, $a, $b, $lot, $course] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        require_once($CFG->dirroot . "/group/lib.php");
+        $groupid = $DB->get_field("koperedashboard_corp_class", "groupid", ["id" => $a]);
+        groups_delete_group($groupid);
+        $count = $DB->count_records("groups", ["courseid" => $course->id]);
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("conflict", $writer->reconcile((int)$binding->id));
+        $this->assertSame($count, $DB->count_records("groups", ["courseid" => $course->id]));
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+    }
+
+    /**
+     * A frozen financial lot retains existing access even after its date.
+     */
+    public function test_frozen_lot_is_not_automatically_revoked(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $DB->update_record("koperedashboard_corp_license", (object)["id" => $lot, "status" => 0, "validuntil" => time() - 1]);
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("ok", $writer->reconcile((int)$binding->id));
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+        $this->assertEquals(ENROL_USER_ACTIVE, $DB->get_field("user_enrolments", "status", ["id" => $binding->ueid]));
+    }
+
+    /**
+     * Expiry preserves consumption of non-reusable lots and paging advances.
+     */
+    public function test_bounded_expiry_reconciliation(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot] = $this->fixture(false, 2);
+        $first = $this->member($company);
+        $second = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$first, $second], "enrol"));
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        $task = new \koperedashboard_corporate\task\reconcile_enrolments();
+        $one = $task->process_page(0, 1);
+        $this->assertSame(["suspended" => 1], $one["counts"]);
+        $this->assertGreaterThan(0, $one["cursor"]);
+        $two = $task->process_page($one["cursor"], 1);
+        $this->assertSame(["suspended" => 1], $two["counts"]);
+        $this->assertGreaterThan($one["cursor"], $two["cursor"]);
+        $this->assertSame(["cursor" => 0, "counts" => []], $task->process_page($two["cursor"], 1));
+        $this->assertEquals(2, $DB->count_records("koperedashboard_corp_alloc", ["licenseid" => $lot, "status" => 2]));
+        $this->assertSame(["ok" => 2], $task->process_page(0)["counts"]);
+    }
+
+    /**
+     * Expiration after preview prevents a stale transfer without altering either group.
+     */
+    public function test_expiry_invalidates_transfer_preview(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $preview = $service->plan($company, $catalog, $b, [$userid], "transfer");
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        try {
+            $service->confirm($preview);
+            $this->fail("Expired transfer should fail.");
+        } catch (\moodle_exception $exception) {
+            $this->assertSame("corporateenrolcapacity", $exception->errorcode);
+        }
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+    }
+
+    /**
+     * Native deletion does not authorize recreation of an owned enrolment.
+     */
+    public function test_deleted_native_enrolment_is_not_recreated(): void {
+        global $DB;
+        [$company, $catalog, $a] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["id" => $binding->instanceid], "*", MUST_EXIST);
+        $instance = $DB->get_record("enrol", ["id" => $mapping->enrolid], "*", MUST_EXIST);
+        enrol_get_plugin("self")->unenrol_user($instance, $userid);
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("conflict", $writer->reconcile((int)$binding->id));
+        $this->assertFalse($DB->record_exists("user_enrolments", ["enrolid" => $instance->id, "userid" => $userid]));
+        $this->assertEquals(1, $DB->count_records("koperedashboard_corp_alloc", ["userid" => $userid]));
+        $this->expectException(\moodle_exception::class);
+        $service->plan($company, $catalog, $a, [$userid], "enrol");
+    }
+
+    /**
+     * Additional roles on the owned origin are not silently removed.
+     */
+    public function test_additional_owned_origin_role_is_conflict(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot, $course] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["id" => $binding->instanceid], "*", MUST_EXIST);
+        $role = $this->getDataGenerator()->create_role();
+        $context = \context_course::instance($course->id);
+        role_assign($role, $userid, $context->id, "enrol_self", $mapping->enrolid);
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("conflict", $writer->reconcile((int)$binding->id));
+        $this->assertEquals(ENROL_USER_ACTIVE, $DB->get_field("user_enrolments", "status", ["id" => $binding->ueid]));
+        $this->assertTrue($DB->record_exists("role_assignments", ["roleid" => $role, "userid" => $userid,
+            "contextid" => $context->id, "component" => "enrol_self", "itemid" => $mapping->enrolid]));
     }
 }

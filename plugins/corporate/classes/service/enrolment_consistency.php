@@ -25,6 +25,7 @@
 namespace koperedashboard_corporate\service;
 
 use koperedashboard_corporate\repository\enrolment_repository;
+use stdClass;
 
 /**
  * Identify drift without treating native external records as corporate property.
@@ -39,30 +40,38 @@ final class enrolment_consistency {
      * @return string
      */
     public function inspect(int $companyid, int $catalogid, int $userid): string {
+        $binding = (new enrolment_repository())->binding($companyid, $catalogid, $userid);
+        return $binding ? $this->inspect_record($binding) : "none";
+    }
+
+    /**
+     * Inspect a stored binding internally; user-facing callers must use inspect().
+     *
+     * @param stdClass $binding Stored binding.
+     * @return string
+     */
+    public function inspect_record(stdClass $binding): string {
         global $DB;
-        $repo = new enrolment_repository();
-        $course = $repo->catalog($companyid, $catalogid);
-        $binding = $repo->binding($companyid, $catalogid, $userid);
-        if (!$binding) {
-            return "none";
-        }
         try {
-            $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["id" => $binding->instanceid]);
-            if (!$mapping) {
+            $catalog = $DB->get_record("koperedashboard_corp_course", [
+                "id" => $binding->catalogid, "companyid" => $binding->companyid,
+            ]);
+            $mapping = $DB->get_record("koperedashboard_corp_enrolinst", [
+                "id" => $binding->instanceid, "companyid" => $binding->companyid, "catalogid" => $binding->catalogid,
+            ]);
+            $class = $DB->get_record("koperedashboard_corp_class", [
+                "id" => $binding->classid, "companyid" => $binding->companyid, "catalogid" => $binding->catalogid,
+            ]);
+            if (!$catalog || !$mapping || !$class || !in_array((int)$binding->status, [0, 1], true)
+                    || !$DB->record_exists("course", ["id" => $catalog->courseid])) {
                 return "conflict";
             }
+            $courseid = (int)$catalog->courseid;
             $native = new enrolment_instance();
-            $instance = $native->checked($mapping, (int)$course->id);
+            $instance = $native->checked($mapping, $courseid);
             $native->user_record($binding, $mapping, $instance);
-            if (!$binding->status && $DB->record_exists("role_assignments", [
-                "userid" => $binding->userid, "contextid" => \context_course::instance($course->id)->id,
-                "roleid" => $mapping->roleid, "component" => "enrol_self", "itemid" => $instance->id,
-            ])) {
-                return "conflict";
-            }
-            $class = $repo->class_record($companyid, $catalogid, (int)$binding->classid);
             $groups = new enrolment_group();
-            $groups->require_group($class, (int)$course->id);
+            $groups->require_group($class, $courseid);
             [$allocation, $lot] = (new enrolment_allocation())->owned($binding);
             $expected = $binding->status ? license_terms::COMMITTED
                 : ($lot->reusable ? license_terms::RELEASED : license_terms::CONSUMED);
@@ -75,6 +84,25 @@ final class enrolment_consistency {
             }
             if (!$binding->status && $present) {
                 return "conflict";
+            }
+            if (!$binding->status) {
+                return "ok";
+            }
+            if (!$DB->record_exists("user", [
+                    "id" => $binding->userid, "deleted" => 0, "suspended" => 0, "confirmed" => 1,
+                ]) || isguestuser($binding->userid) || is_siteadmin($binding->userid)
+                    || !$DB->record_exists("koperedashboard_corp_member", [
+                        "companyid" => $binding->companyid, "userid" => $binding->userid, "status" => 1,
+                    ])) {
+                return "restricted";
+            }
+            // Frozen lots (including refunds) retain existing academic access.
+            if ((int)$lot->status === 1 && (int)$lot->validuntil > 0 && time() >= (int)$lot->validuntil) {
+                return "expired";
+            }
+            if (!$catalog->status || !$class->status || ($class->timeend && time() >= $class->timeend)
+                    || !$DB->record_exists("koperedashboard_corp_company", ["id" => $binding->companyid, "status" => 1])) {
+                return "restricted";
             }
             return "ok";
         } catch (\moodle_exception $exception) {

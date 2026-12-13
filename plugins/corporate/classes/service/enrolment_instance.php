@@ -72,6 +72,7 @@ final class enrolment_instance {
                 || (int)$instance->customint2 !== 0 || (int)$instance->customint5 !== 0
                 || (int)$instance->enrolperiod !== 0 || (int)$instance->expirynotify !== 0
                 || (int)$instance->enrolstartdate !== 0 || (int)$instance->enrolenddate !== 0
+                || $DB->count_records("enrol", ["courseid" => $courseid, "enrol" => "self", "name" => $mapping->marker]) !== 1
                 || !enrol_is_enabled("self")) {
             throw new moodle_exception("corporateenrolconflict", "koperedashboard_corporate");
         }
@@ -143,7 +144,11 @@ final class enrolment_instance {
             "userid" => $binding->userid, "contextid" => context_course::instance($instance->courseid)->id,
             "roleid" => $mapping->roleid, "component" => "enrol_self", "itemid" => $instance->id,
         ]);
-        if ($hasrole !== (bool)$binding->status) {
+        $ownedroles = $DB->count_records("role_assignments", [
+            "userid" => $binding->userid, "contextid" => context_course::instance($instance->courseid)->id,
+            "component" => "enrol_self", "itemid" => $instance->id,
+        ]);
+        if ($hasrole !== (bool)$binding->status || $ownedroles !== (int)$binding->status) {
             throw new moodle_exception("corporateenrolconflict", "koperedashboard_corporate");
         }
         return $record;

@@ -112,7 +112,8 @@ final class enrolment_allocation {
         $lot = $allocation ? $DB->get_record("koperedashboard_corp_license", [
             "id" => $allocation->licenseid, "companyid" => $binding->companyid, "catalogid" => $binding->catalogid,
         ]) : false;
-        if (!$lot || (int)$allocation->units !== 1) {
+        if (!$lot || (int)$allocation->units !== 1
+                || $DB->count_records("koperedashboard_corp_enrol", ["allocid" => $binding->allocid]) !== 1) {
             throw new moodle_exception("corporateenrolconflict", "koperedashboard_corporate");
         }
         return [$allocation, $lot];
