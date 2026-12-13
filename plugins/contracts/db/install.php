@@ -22,6 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/**
+ * Initialize the contracts subplugin on installation.
+ *
+ * @return bool
+ */
 function xmldb_koperedashboard_contracts_install() {
     set_config("sortorder", 105, "koperedashboard_contracts");
 

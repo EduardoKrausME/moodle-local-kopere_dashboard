@@ -22,6 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/**
+ * Initialize the benchmark subplugin on installation.
+ *
+ * @return bool
+ */
 function xmldb_koperedashboard_benchmark_install() {
     set_config("sortorder", 809, "koperedashboard_benchmark");
 

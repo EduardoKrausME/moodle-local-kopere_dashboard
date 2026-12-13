@@ -22,6 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/**
+ * Initialize the userimport subplugin on installation.
+ *
+ * @return bool
+ */
 function xmldb_koperedashboard_userimport_install() {
     set_config("sortorder", 811, "koperedashboard_userimport");
 

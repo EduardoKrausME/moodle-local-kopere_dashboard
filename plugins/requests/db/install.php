@@ -22,6 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/**
+ * Initialize the requests subplugin on installation.
+ *
+ * @return bool
+ */
 function xmldb_koperedashboard_requests_install() {
     set_config("sortorder", 104, "koperedashboard_requests");
 

@@ -22,6 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/**
+ * Initialize the backup subplugin on installation.
+ *
+ * @return bool
+ */
 function xmldb_koperedashboard_backup_install() {
     set_config("sortorder", 810, "koperedashboard_backup");
 

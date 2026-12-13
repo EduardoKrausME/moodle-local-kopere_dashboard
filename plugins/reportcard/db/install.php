@@ -22,6 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/**
+ * Initialize the reportcard subplugin on installation.
+ *
+ * @return bool
+ */
 function xmldb_koperedashboard_reportcard_install() {
     set_config("sortorder", 106, "koperedashboard_reportcard");
 

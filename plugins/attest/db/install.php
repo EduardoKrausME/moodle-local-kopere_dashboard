@@ -22,6 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/**
+ * Initialize the attest subplugin on installation.
+ *
+ * @return bool
+ */
 function xmldb_koperedashboard_attest_install() {
     set_config("sortorder", 101, "koperedashboard_attest");
 
