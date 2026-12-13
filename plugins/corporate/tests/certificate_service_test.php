@@ -176,14 +176,14 @@ final class certificate_service_test extends advanced_testcase {
             "name" => "Certificate", "timecreated" => time(), "code" => "ORIGINAL",
             "version" => 10, "activitymodified" => 10, "modelmodified" => 1];
         $adapter = new certificatebeautiful_provider();
-        $this->assertSame($file->get_id(), $adapter->document($issue)->get_id());
+        $this->assertSame((int)$file->get_id(), (int)$adapter->document($issue)->get_id());
         $provider = $this->createMock(provider::class);
         $provider->method("available")->willReturn(true);
         $provider->method("find")->willReturn($issue);
         $provider->method("permits")->willReturn(true);
         $provider->method("document")->willReturn($file);
         $service = new certificate_service($provider);
-        $this->assertSame($file->get_id(), $service->file($company, $catalog, 94)->get_id());
+        $this->assertSame((int)$file->get_id(), (int)$service->file($company, $catalog, 94)->get_id());
         $DB->set_field("user", "suspended", 1, ["id" => $user->id]);
         $this->expectException(\moodle_exception::class);
         $service->file($company, $catalog, 94);

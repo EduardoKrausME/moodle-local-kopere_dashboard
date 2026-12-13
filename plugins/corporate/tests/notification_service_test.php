@@ -201,18 +201,37 @@ final class notification_service_test extends advanced_testcase {
      * Concurrent cron lock prevents another dispatch.
      */
     public function test_cron_lock(): void {
+        global $CFG, $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
         [$company, $course, $manager, $now] = $this->fixture();
         $this->enable($company);
-        $lock = \core\lock\lock_config::get_lock_factory("koperedashboard_corporate")->get_lock("notification-cron", 10);
+        // Database advisory locks may be reentrant on the same connection.
+        // Use Moodle's file locks to exercise contention within this process.
+        $previous = $CFG->lock_factory ?? null;
+        $CFG->lock_factory = \core\lock\file_lock_factory::class;
+        $lock = null;
         try {
-            $service = new notification_service(function() {
-                $this->fail("Concurrent notification attempt.");
+            $lock = \core\lock\lock_config::get_lock_factory("koperedashboard_corporate")
+                ->get_lock("notification-cron", 10);
+            $this->assertInstanceOf(\core\lock\lock::class, $lock);
+            $calls = 0;
+            $service = new notification_service(static function() use (&$calls) {
+                $calls++;
+                return true;
             });
             $this->assertSame(0, $service->run($now));
+            $this->assertSame(0, $calls);
+            $this->assertFalse($DB->record_exists("koperedashboard_corp_notice", ["companyid" => $company]));
         } finally {
-            $lock->release();
+            if ($lock) {
+                $lock->release();
+            }
+            if ($previous === null) {
+                unset($CFG->lock_factory);
+            } else {
+                $CFG->lock_factory = $previous;
+            }
         }
     }
 

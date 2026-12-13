@@ -39,6 +39,8 @@ final class invite_service_test extends advanced_testcase {
     public function test_account_binding_and_replay(): void {
         global $DB;
         $this->resetAfterTest();
+        // Exercise real delegated rollback, not PHPUnit's wrapping transaction.
+        $this->preventResetByRollback();
         $this->setAdminUser();
         $target = $this->getDataGenerator()->create_user();
         $other = $this->getDataGenerator()->create_user();

@@ -153,6 +153,8 @@ final class catalog_service_test extends advanced_testcase {
     public function test_atomic_bulk(): void {
         global $DB;
         $this->resetAfterTest();
+        // Exercise real delegated rollback, not PHPUnit's wrapping transaction.
+        $this->preventResetByRollback();
         $this->setAdminUser();
         $company = $this->company("A");
         $course = $this->getDataGenerator()->create_course();
