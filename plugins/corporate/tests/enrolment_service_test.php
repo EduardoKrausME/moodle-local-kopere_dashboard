@@ -532,6 +532,8 @@ final class enrolment_service_test extends advanced_testcase {
         $category = $questiongenerator->create_question_category();
         $question = $questiongenerator->create_question("shortanswer", null, ["category" => $category->id]);
         quiz_add_quiz_question($question->id, $quiz, 1);
+        \mod_quiz\quiz_settings::create($quiz->id)->get_grade_calculator()->recompute_quiz_sumgrades();
+        $this->assertGreaterThan(0, $DB->get_field("quiz", "sumgrades", ["id" => $quiz->id], MUST_EXIST));
         $assigngenerator = $this->getDataGenerator()->get_plugin_generator("mod_assign");
         $assignment = $assigngenerator->create_instance(["course" => $course->id, "submissiondrafts" => 0,
             "assignsubmission_onlinetext_enabled" => 1, "assignsubmission_file_enabled" => 0]);
