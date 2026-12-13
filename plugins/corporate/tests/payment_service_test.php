@@ -277,11 +277,34 @@ final class payment_service_test extends advanced_testcase {
         $this->assertEquals(order_state::GRANTED, $fresh->status);
         $this->assertEquals(1, $DB->count_records("koperedashboard_corp_license"));
         $this->assertEquals(0, $DB->count_records("koperedashboard_corp_enrol"));
+        // Distribute one paid licence through the native academic workflow before refund.
+        set_config("enrol_plugins_enabled",
+            implode(",", array_unique(array_merge(array_keys(enrol_get_plugins(true)), ["self"]))));
+        $company = (int)$order->companyid;
+        $catalog = (int)$order->catalogid;
+        $class = (new \koperedashboard_corporate\service\class_service())->save($company, $catalog, 0, (object)[
+            "name" => "CI class", "idnumber" => "CI", "description" => "", "capacity" => 3,
+            "timestart" => 0, "timeend" => 0, "status" => 1,
+        ], 0);
+        $student = $this->getDataGenerator()->create_user();
+        (new member_service())->set_active($company, (int)$student->id, true);
+        $enrol = new \koperedashboard_corporate\service\enrolment_service();
+        $enrol->confirm($enrol->plan($company, $catalog, $class, [(int)$student->id], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol",
+            ["companyid" => $company, "userid" => $student->id], "*", MUST_EXIST);
+        $allocation = $DB->get_record("koperedashboard_corp_alloc", ["id" => $binding->allocid], "*", MUST_EXIST);
+        $native = $DB->get_record("user_enrolments", ["id" => $binding->ueid], "*", MUST_EXIST);
+        $group = $DB->get_record("groups_members",
+            ["component" => "koperedashboard_corporate", "itemid" => $binding->id], "*", MUST_EXIST);
         $service->refund((int)$order->companyid, (int)$order->id);
         $this->assertEquals(order_state::REFUNDED,
             $DB->get_field("koperedashboard_corp_order", "status", ["id" => $order->id]));
         $this->assertEquals(0, $DB->get_field("koperedashboard_corp_license", "status", ["id" => $fresh->licenseid]));
         $this->assertEquals(1, $DB->count_records("koperedashboard_corp_license"));
-        $this->assertEquals(0, $DB->count_records("koperedashboard_corp_enrol"));
+        $this->assertEquals(1, $DB->count_records("koperedashboard_corp_enrol"));
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+        $this->assertEquals($allocation, $DB->get_record("koperedashboard_corp_alloc", ["id" => $allocation->id]));
+        $this->assertEquals($native, $DB->get_record("user_enrolments", ["id" => $native->id]));
+        $this->assertEquals($group, $DB->get_record("groups_members", ["id" => $group->id]));
     }
 }

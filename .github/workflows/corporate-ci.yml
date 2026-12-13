@@ -111,13 +111,14 @@ jobs:
             fi
             php "$root/admin/cli/install_database.php" --agree-license --fullname="CI fixture site" --shortname=CI --adminpass="FixtureOnly-42!" --adminemail=admin@example.invalid
             if [[ "$PROFILE" == upgrade-* ]]; then
-              php "$fixture" "$root" seed "$GITHUB_WORKSPACE/reports/historical.json"
+              bash "$GITHUB_WORKSPACE/plugin/plugins/corporate/ci/run-fixture.sh" "$root" "$fixture" seed "$GITHUB_WORKSPACE/reports/historical.json"
               rsync -a --delete --exclude=.git "$current/" "$target/"
               php "$root/admin/cli/upgrade.php" --non-interactive
-              php "$fixture" "$root" verify "$GITHUB_WORKSPACE/reports/historical.json"
+              bash "$GITHUB_WORKSPACE/plugin/plugins/corporate/ci/run-fixture.sh" "$root" "$fixture" verify "$GITHUB_WORKSPACE/reports/historical.json"
               php "$root/admin/cli/upgrade.php" --non-interactive
-              php "$fixture" "$root" verify "$GITHUB_WORKSPACE/reports/historical.json"
+              bash "$GITHUB_WORKSPACE/plugin/plugins/corporate/ci/run-fixture.sh" "$root" "$fixture" verify "$GITHUB_WORKSPACE/reports/historical.json"
             fi
+            bash "$GITHUB_WORKSPACE/plugin/plugins/corporate/ci/run-fixture.sh" "$root" "$fixture" schema "$MOODLE_PUBLIC/local/kopere_dashboard/plugins/corporate/db/install.xml"
             php "$MOODLE_PUBLIC/admin/tool/phpunit/cli/util.php" --install
             php "$MOODLE_PUBLIC/admin/tool/phpunit/cli/util.php" --buildconfig
             php "$MOODLE_PUBLIC/admin/tool/phpunit/cli/util.php" --buildcomponentconfigs
@@ -132,12 +133,15 @@ jobs:
           result=0
           ci/bin/moodle-plugin-ci phplint "$target" || result=1
           ci/bin/moodle-plugin-ci phpcs --max-warnings 0 --exclude="Universal.WhiteSpace.CommaSpacing,PSR12.Classes.ClassInstantiation,PSR12.Classes.OpeningBraceSpace,Universal.Lists.DisallowLongListSyntax,PSR2.Methods.FunctionCallSignature,PSR12.ControlStructures.ControlStructureSpacing,Squiz.WhiteSpace.ControlStructureSpacing,PSR2.ControlStructures.SwitchDeclaration,Squiz.Functions.MultiLineFunctionDeclaration,PSR2.Classes.ClassDeclaration,Universal.OOStructures.AlphabeticExtendsImplements" "$target" || result=1
-          ci/bin/moodle-plugin-ci validate "$target" || result=1
+          ci/bin/moodle-plugin-ci validate ./plugin || result=1
           ci/bin/moodle-plugin-ci savepoints "$target" || result=1
           exit "$result"
       - name: Full validator (non-mutating)
         if: "!cancelled()"
         run: python3 validator/.chatgpt/run.py --check "$GITHUB_WORKSPACE/plugin"
+      - name: All canonical validator rules (even if the finishing header check fails)
+        if: "!cancelled()"
+        run: python3 validator/.chatgpt/scripts/validate_all.py --check "$GITHUB_WORKSPACE/plugin"
       - name: Publish test summary
         if: always()
         run: |

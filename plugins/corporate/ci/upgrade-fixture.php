@@ -22,16 +22,15 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-define("CLI_SCRIPT", true);
-if (PHP_SAPI !== "cli" || $argc !== 4 || !getenv("GITHUB_ACTIONS")) {
+defined('MOODLE_INTERNAL') || die();
+if (PHP_SAPI !== "cli" || !defined("CLI_SCRIPT") || $argc !== 5 || !getenv("GITHUB_ACTIONS")) {
     exit(1);
 }
-require($argv[1] . "/config.php");
 if ($CFG->wwwroot !== "http://localhost/moodle") {
     throw new \RuntimeException("Expected an isolated CI site.");
 }
-$mode = $argv[2];
-$file = $argv[3];
+$mode = $argv[3];
+$file = $argv[4];
 if ($mode === "seed") {
     \core\session\manager::set_user(get_admin());
     $now = time();
@@ -107,6 +106,17 @@ if ($mode === "seed") {
         }
     }
     echo "Verified " . count($snapshot) . " historical records.\n";
+} else if ($mode === "schema") {
+    $xml = new xmldb_file($file);
+    if (!$xml->loadXMLStructure()) {
+        throw new \RuntimeException("Invalid install.xml.");
+    }
+    // Check the component schema, excluding tables belonging to other installed components.
+    $errors = $DB->get_manager()->check_database_schema($xml->getStructure(), ["extratables" => false]);
+    if ($errors) {
+        throw new \RuntimeException(json_encode($errors, JSON_THROW_ON_ERROR));
+    }
+    echo "Component schema matches install.xml.\n";
 } else {
     exit(1);
 }
