@@ -30,8 +30,9 @@
  */
 function xmldb_koperedashboard_corporate_upgrade($oldversion) {
     global $DB;
+
+    $dbman = $DB->get_manager();
     if ($oldversion < 2026121101) {
-        $dbman = $DB->get_manager();
         $table = new xmldb_table("koperedashboard_corp_company");
         $field = new xmldb_field("contactuserid", XMLDB_TYPE_INTEGER, "10", null, null, null, null, "status");
         if (!$dbman->field_exists($table, $field)) {
@@ -43,7 +44,6 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121103) {
-        $dbman = $DB->get_manager();
         $table = new xmldb_table("koperedashboard_corp_invite");
         $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
@@ -66,7 +66,6 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121104) {
-        $dbman = $DB->get_manager();
         $table = new xmldb_table("koperedashboard_corp_course");
         $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
@@ -87,7 +86,6 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121105) {
-        $dbman = $DB->get_manager();
         $table = new xmldb_table("koperedashboard_corp_license");
         $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
@@ -149,7 +147,6 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121106) {
-        $dbman = $DB->get_manager();
         $table = new xmldb_table("koperedashboard_corp_class");
         $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field("companyid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
@@ -182,7 +179,6 @@ function xmldb_koperedashboard_corporate_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121107) {
-        $dbman = $DB->get_manager();
         $table = new xmldb_table("koperedashboard_corp_alloc");
         $field = new xmldb_field("userid", XMLDB_TYPE_INTEGER, "10", null, null, null, null, "licenseid");
         if (!$dbman->field_exists($table, $field)) {
