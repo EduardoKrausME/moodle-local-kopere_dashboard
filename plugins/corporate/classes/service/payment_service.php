@@ -35,6 +35,18 @@ use stdClass;
  * Reserve the local order before checkout. Payment lock precedes company lock during reconciliation.
  */
 final class payment_service {
+    /** @var kopere_pay_provider Versioned provider used by all financial operations. */
+    private kopere_pay_provider $provider;
+
+    /**
+     * Construct with the real provider by default; integration tests may inject the transport.
+     *
+     * @param kopere_pay_provider|null $provider Payment provider.
+     */
+    public function __construct(?kopere_pay_provider $provider = null) {
+        $this->provider = $provider ?? new kopere_pay_provider();
+    }
+
     /**
      * Initiate or resume the exact buyer's immutable order.
      *
@@ -43,7 +55,7 @@ final class payment_service {
      * @return string|null
      */
     public function checkout(int $companyid, int $orderid): ?string {
-        $provider = new kopere_pay_provider();
+        $provider = $this->provider;
         if (!$provider->checkout_allowed()) {
             throw new moodle_exception("commercial_provider_disabled", "koperedashboard_corporate");
         }
@@ -87,7 +99,7 @@ final class payment_service {
         if ((int)$order->status !== order_state::PENDING) {
             throw new moodle_exception("commercial_changed", "koperedashboard_corporate");
         }
-        (new kopere_pay_provider())->api()->cancel("koperedashboard_corporate", $order->requestkey);
+        $this->provider->api()->cancel("koperedashboard_corporate", $order->requestkey);
         $this->reconcile($orderid);
     }
 
@@ -104,7 +116,7 @@ final class payment_service {
         if (!in_array((int)$order->status, [order_state::GRANTED, order_state::WAITING_GRANT, order_state::TESTPAID], true)) {
             throw new moodle_exception("commercial_changed", "koperedashboard_corporate");
         }
-        $api = (new kopere_pay_provider())->api();
+        $api = $this->provider->api();
         $api->refund("koperedashboard_corporate", $order->requestkey, function($snapshot) use ($companyid, $orderid) {
             (new member_service())->locked(function() use ($companyid, $orderid, $snapshot) {
                 (new access())->require_operation($companyid, "manageoffers");
@@ -126,7 +138,7 @@ final class payment_service {
      */
     public function reconcile(int $orderid): void {
         global $DB;
-        $provider = new kopere_pay_provider();
+        $provider = $this->provider;
         if (!$provider->compatible()) {
             return;
         }

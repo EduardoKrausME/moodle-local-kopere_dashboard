@@ -1,0 +1,159 @@
+name: Corporate CI (public dependencies)
+on:
+  push:
+    branches: [feature/corporate]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: corporate-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [mariadb, pgsql]
+        profile: [basic, certificates, upgrade-early, upgrade-commercial]
+        config:
+          - moodle: MOODLE_405_STABLE
+            php: '8.1'
+          - moodle: MOODLE_503_STABLE
+            php: '8.3'
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U postgres" --health-interval=10s --health-timeout=5s --health-retries=5
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=5
+    env:
+      DB: ${{ matrix.database }}
+      MOODLE_BRANCH: ${{ matrix.config.moodle }}
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.config.php }}
+          extensions: mbstring, intl, soap, zip, gd, pgsql, mysqli, curl, sodium, xml, exif
+          ini-values: max_input_vars=5000, memory_limit=1G
+          coverage: pcov
+      - run: mkdir -p deps reports
+      - name: Checkout historical
+        if: matrix.profile == 'upgrade-early'
+        uses: actions/checkout@v4
+        with:
+          repository: EduardoKrausME/moodle-local-kopere_dashboard
+          ref: 8131572c4476a79fa06932aa048aab21f21ef40f
+          path: historical
+          persist-credentials: false
+      - name: Checkout historical
+        if: matrix.profile == 'upgrade-commercial'
+        uses: actions/checkout@v4
+        with:
+          repository: EduardoKrausME/moodle-local-kopere_dashboard
+          ref: 999f7a7a45dded7955ba637b41c050f0e74101db
+          path: historical
+          persist-credentials: false
+      - name: Checkout deps/certificate
+        if: matrix.profile == 'certificates'
+        uses: actions/checkout@v4
+        with:
+          repository: EduardoKrausME/moodle-mod_certificatebeautiful
+          ref: 514e9a7f08c0d19a79931d07f5928b1a37bcdd1b
+          path: deps/certificate
+          persist-credentials: false
+      - name: Checkout validator
+        uses: actions/checkout@v4
+        with:
+          repository: EduardoKrausME/moodle-plugin-validate
+          ref: be4bd3b68b75c26de8cfd6381ad9fea66aa517af
+          path: validator
+          persist-credentials: false
+      - name: Prepare Moodle and dependencies
+        id: install
+        run: |
+          composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
+          sudo locale-gen en_AU.UTF-8
+          ci/bin/moodle-plugin-ci install --plugin ./plugin --extra-plugins "$GITHUB_WORKSPACE/deps" --db-host=127.0.0.1 --no-init --no-plugin-node
+          if [ -d moodle/public ]; then public=moodle/public; else public=moodle; fi
+          echo "MOODLE_PUBLIC=$GITHUB_WORKSPACE/$public" >> "$GITHUB_ENV"
+          {
+            git -C plugin rev-parse HEAD
+            git -C moodle rev-parse HEAD
+            git -C validator rev-parse HEAD
+            for dep in deps/* historical; do
+              if [ -d "$dep/.git" ]; then printf '%s ' "$dep"; git -C "$dep" rev-parse HEAD; fi
+            done
+          } > reports/dependency-versions.txt
+      - name: Clean install or historical upgrade (offline)
+        id: site
+        run: |
+          bash plugin/plugins/corporate/ci/offline.sh bash -euo pipefail -c '
+            root="$GITHUB_WORKSPACE/moodle"
+            fixture="$GITHUB_WORKSPACE/plugin/plugins/corporate/ci/upgrade-fixture.php"
+            if [[ "$PROFILE" == upgrade-* ]]; then
+              target="$MOODLE_PUBLIC/local/kopere_dashboard/plugins/corporate"; old="$GITHUB_WORKSPACE/historical/plugins/corporate"; current="$GITHUB_WORKSPACE/plugin/plugins/corporate"
+              rsync -a --delete --exclude=.git "$old/" "$target/"
+            fi
+            php "$root/admin/cli/install_database.php" --agree-license --fullname="CI fixture site" --shortname=CI --adminpass="FixtureOnly-42!" --adminemail=admin@example.invalid
+            if [[ "$PROFILE" == upgrade-* ]]; then
+              php "$fixture" "$root" seed "$GITHUB_WORKSPACE/reports/historical.json"
+              rsync -a --delete --exclude=.git "$current/" "$target/"
+              php "$root/admin/cli/upgrade.php" --non-interactive
+              php "$fixture" "$root" verify "$GITHUB_WORKSPACE/reports/historical.json"
+              php "$root/admin/cli/upgrade.php" --non-interactive
+              php "$fixture" "$root" verify "$GITHUB_WORKSPACE/reports/historical.json"
+            fi
+            php "$MOODLE_PUBLIC/admin/tool/phpunit/cli/util.php" --install
+            php "$MOODLE_PUBLIC/admin/tool/phpunit/cli/util.php" --buildconfig
+            php "$MOODLE_PUBLIC/admin/tool/phpunit/cli/util.php" --buildcomponentconfigs
+          '
+      - name: PHPUnit and coverage
+        if: steps.site.outcome == 'success' && !cancelled()
+        run: bash plugin/plugins/corporate/ci/offline.sh bash plugin/plugins/corporate/ci/run-suite.sh koperedashboard_corporate "$MOODLE_PUBLIC/local/kopere_dashboard/plugins/corporate" "$PROFILE"
+      - name: PHP Lint, Moodle Code Checker, XMLDB and savepoints
+        if: steps.install.outcome == 'success' && !cancelled()
+        run: |
+          target="plugin/plugins/corporate"
+          result=0
+          ci/bin/moodle-plugin-ci phplint "$target" || result=1
+          ci/bin/moodle-plugin-ci phpcs --max-warnings 0 --exclude="Universal.WhiteSpace.CommaSpacing,PSR12.Classes.ClassInstantiation,PSR12.Classes.OpeningBraceSpace,Universal.Lists.DisallowLongListSyntax,PSR2.Methods.FunctionCallSignature,PSR12.ControlStructures.ControlStructureSpacing,Squiz.WhiteSpace.ControlStructureSpacing,PSR2.ControlStructures.SwitchDeclaration,Squiz.Functions.MultiLineFunctionDeclaration,PSR2.Classes.ClassDeclaration,Universal.OOStructures.AlphabeticExtendsImplements" "$target" || result=1
+          ci/bin/moodle-plugin-ci validate "$target" || result=1
+          ci/bin/moodle-plugin-ci savepoints "$target" || result=1
+          exit "$result"
+      - name: Full validator (non-mutating)
+        if: "!cancelled()"
+        run: python3 validator/.chatgpt/run.py --check "$GITHUB_WORKSPACE/plugin"
+      - name: Publish test summary
+        if: always()
+        run: |
+          for report in reports/*-summary.json; do
+            if [ -f "$report" ]; then
+              printf '\n### %s\n\n' "$(basename "$report")" >> "$GITHUB_STEP_SUMMARY"
+              printf '\x60\x60\x60json\n' >> "$GITHUB_STEP_SUMMARY"
+              cat "$report" >> "$GITHUB_STEP_SUMMARY"
+              printf '\n\x60\x60\x60\n' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - name: Test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corporate-${{ matrix.config.moodle }}-${{ matrix.database }}-${{ matrix.profile }}
+          path: reports/
+          retention-days: 7
+          if-no-files-found: error

@@ -30,6 +30,18 @@ use local_kopere_pay\commercial\order_api;
  * Detect the actual installed server-side API; no direct provider database access.
  */
 final class kopere_pay_provider implements provider {
+    /** @var order_api|null Optional real API with injected transport. */
+    private ?order_api $api;
+
+    /**
+     * Default to the installed API; a real API can be supplied for isolated integration tests.
+     *
+     * @param order_api|null $api Real API instance.
+     */
+    public function __construct(?order_api $api = null) {
+        $this->api = $api;
+    }
+
     /**
      * Whether this exact API contract is supported, even if new checkout is disabled.
      *
@@ -74,6 +86,6 @@ final class kopere_pay_provider implements provider {
         if (!$this->compatible()) {
             throw new \moodle_exception("commercial_provider_incompatible", "koperedashboard_corporate");
         }
-        return new order_api();
+        return $this->api ?? new order_api();
     }
 }

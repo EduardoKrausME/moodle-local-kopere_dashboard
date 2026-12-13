@@ -1,0 +1,20 @@
+{
+  "catalog_service_test": 5,
+  "certificate_service_test": 6,
+  "class_service_test": 5,
+  "commercial_service_test": 10,
+  "company_access_test": 3,
+  "company_service_test": 3,
+  "dashboard_service_test": 4,
+  "enrolment_service_test": 7,
+  "import_service_test": 2,
+  "invite_service_test": 1,
+  "license_service_test": 5,
+  "license_terms_test": 3,
+  "manager_service_test": 3,
+  "member_service_test": 3,
+  "notification_service_test": 9,
+  "payment_service_test": 6,
+  "progress_service_test": 9,
+  "report_service_test": 10
+}

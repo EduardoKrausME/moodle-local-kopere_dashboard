@@ -36,6 +36,7 @@ use koperedashboard_corporate\service\payment_service;
  * @covers \koperedashboard_corporate\commercial\order_state
  * @covers \koperedashboard_corporate\service\payment_service
  * @covers \koperedashboard_corporate\service\license_service
+ * @covers \koperedashboard_corporate\commercial\kopere_pay_provider
  */
 final class payment_service_test extends advanced_testcase {
     /**
@@ -229,5 +230,58 @@ final class payment_service_test extends advanced_testcase {
         $snapshot->paidat = time() + DAYSECS;
         $this->apply((int)$order->id, $snapshot);
         $this->assertEquals(0, $DB->count_records("koperedashboard_corp_license"));
+    }
+
+    /**
+     * Exercise both real order services with only the external gateway simulated.
+     */
+    public function test_integrated_gateway_lifecycle(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->preventResetByRollback();
+        $this->setAdminUser();
+        $provider = new \koperedashboard_corporate\commercial\kopere_pay_provider();
+        if (!$provider->compatible()) {
+            $this->markTestSkipped("Compatible Kopere Pay is not installed.");
+        }
+        // This is a simulated live receipt, not a real gateway operation.
+        set_config("commercialenabled", 1, "local_kopere_pay");
+        set_config("commerciallive", 1, "local_kopere_pay");
+        set_config("kopere_pay-habilitar-MeioAsaasBoleto", 1, "local_kopere_dashboard");
+        set_config("kopere_pay-meioasaas-apikey", "fixture-not-real-api-key", "local_kopere_dashboard");
+        set_config("kopere_pay-meioasaas-sandbox", 0, "local_kopere_dashboard");
+        $order = $this->fixture();
+        $gateway = $this->createMock(\local_kopere_pay\commercial\asaas_gateway::class);
+        $gateway->method("customer")->willReturn("cus_ci_fixture");
+        $remote = "PENDING";
+        $response = static function($record) use (&$remote) {
+            return (object)["id" => "pay_ci_fixture", "externalReference" => $record->externalref,
+                "customer" => "cus_ci_fixture", "value" => 149.70, "billingType" => "PIX",
+                "status" => $remote, "paymentDate" => gmdate("Y-m-d"),
+                "invoiceUrl" => "https://www.asaas.com/i/ci_fixture"];
+        };
+        $gateway->expects($this->once())->method("create")->willReturnCallback($response);
+        $gateway->method("find")->willReturnCallback($response);
+        $gateway->expects($this->once())->method("refund")->willReturnCallback(static function() use (&$remote) {
+            $remote = "REFUNDED";
+        });
+        $api = new \local_kopere_pay\commercial\order_api($gateway);
+        $service = new payment_service(new \koperedashboard_corporate\commercial\kopere_pay_provider($api));
+        $this->assertSame("https://www.asaas.com/i/ci_fixture",
+            $service->checkout((int)$order->companyid, (int)$order->id));
+        $this->assertEquals(0, $DB->count_records("koperedashboard_corp_license"));
+        $remote = "RECEIVED";
+        $service->reconcile((int)$order->id);
+        $service->reconcile((int)$order->id);
+        $fresh = $DB->get_record("koperedashboard_corp_order", ["id" => $order->id], "*", MUST_EXIST);
+        $this->assertEquals(order_state::GRANTED, $fresh->status);
+        $this->assertEquals(1, $DB->count_records("koperedashboard_corp_license"));
+        $this->assertEquals(0, $DB->count_records("koperedashboard_corp_enrol"));
+        $service->refund((int)$order->companyid, (int)$order->id);
+        $this->assertEquals(order_state::REFUNDED,
+            $DB->get_field("koperedashboard_corp_order", "status", ["id" => $order->id]));
+        $this->assertEquals(0, $DB->get_field("koperedashboard_corp_license", "status", ["id" => $fresh->licenseid]));
+        $this->assertEquals(1, $DB->count_records("koperedashboard_corp_license"));
+        $this->assertEquals(0, $DB->count_records("koperedashboard_corp_enrol"));
     }
 }

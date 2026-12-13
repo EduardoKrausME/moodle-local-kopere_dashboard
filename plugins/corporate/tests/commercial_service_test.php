@@ -199,9 +199,15 @@ final class commercial_service_test extends advanced_testcase {
     public function test_provider_compatibility_state(): void {
         $this->resetAfterTest();
         $provider = new kopere_pay_provider();
-        $this->assertContains($provider->status(),
-            ["commercial_provider_missing", "commercial_provider_incompatible",
-                "commercial_provider_disabled", "commercial_provider_ready"]);
+        if (!get_config("local_kopere_pay", "version")) {
+            $this->assertSame("commercial_provider_missing", $provider->status());
+        } else if (!$provider->compatible()) {
+            $this->assertSame("commercial_provider_incompatible", $provider->status());
+        } else {
+            set_config("commercialenabled", 0, "local_kopere_pay");
+            $this->assertSame("commercial_provider_disabled", $provider->status());
+            $this->assertFalse($provider->checkout_allowed());
+        }
     }
 
     /**
