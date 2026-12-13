@@ -453,4 +453,241 @@ final class enrolment_service_test extends advanced_testcase {
         $this->assertTrue($DB->record_exists("role_assignments", ["roleid" => $role, "userid" => $userid,
             "contextid" => $context->id, "component" => "enrol_self", "itemid" => $mapping->enrolid]));
     }
+
+    /**
+     * Deleting a dedicated native instance never permits its automatic replacement.
+     */
+    public function test_deleted_instance_is_not_recreated(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot, $course] = $this->fixture();
+        $userid = $this->member($company);
+        $this->getDataGenerator()->enrol_user($userid, $course->id);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["id" => $binding->instanceid], "*", MUST_EXIST);
+        $instance = $DB->get_record("enrol", ["id" => $mapping->enrolid], "*", MUST_EXIST);
+        enrol_get_plugin("self")->delete_instance($instance);
+        $count = $DB->count_records("enrol", ["courseid" => $course->id]);
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("conflict", $writer->reconcile((int)$binding->id));
+        $this->assertSame($count, $DB->count_records("enrol", ["courseid" => $course->id]));
+        $this->assertEquals($mapping, $DB->get_record("koperedashboard_corp_enrolinst", ["id" => $mapping->id]));
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+        $this->assertTrue(is_enrolled(\context_course::instance($course->id), $userid, "", true));
+        $this->expectException(\moodle_exception::class);
+        $service->plan($company, $catalog, $a, [$userid], "enrol");
+    }
+
+    /**
+     * An independent native cohort enrolment remains active during corporate expiry.
+     */
+    public function test_expiry_preserves_external_cohort(): void {
+        global $DB, $CFG;
+        [$company, $catalog, $a, $b, $lot, $course] = $this->fixture();
+        require_once($CFG->dirroot . "/cohort/lib.php");
+        require_once($CFG->dirroot . "/enrol/cohort/locallib.php");
+        $userid = $this->member($company);
+        set_config("enrol_plugins_enabled",
+            implode(",", array_unique(array_merge(array_keys(enrol_get_plugins(true)), ["cohort"]))));
+        $cohort = $this->getDataGenerator()->create_cohort();
+        $roleid = $DB->get_field("role", "id", ["shortname" => "student"], MUST_EXIST);
+        $instanceid = enrol_get_plugin("cohort")->add_instance($course,
+            ["customint1" => $cohort->id, "roleid" => $roleid, "status" => ENROL_INSTANCE_ENABLED]);
+        cohort_add_member($cohort->id, $userid);
+        enrol_cohort_sync(new \null_progress_trace(), $course->id);
+        $external = $DB->get_record("user_enrolments", ["enrolid" => $instanceid, "userid" => $userid], "*", MUST_EXIST);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("suspended", $writer->reconcile((int)$binding->id));
+        $this->assertEquals($external, $DB->get_record("user_enrolments", ["id" => $external->id]));
+        $this->assertTrue($DB->record_exists("cohort_members", ["cohortid" => $cohort->id, "userid" => $userid]));
+        $this->assertTrue(is_enrolled(\context_course::instance($course->id), $userid, "", true));
+        $this->assertEquals(ENROL_USER_SUSPENDED, $DB->get_field("user_enrolments", "status", ["id" => $binding->ueid]));
+    }
+
+    /**
+     * Suspension of the sole enrolment preserves native learning history.
+     */
+    public function test_expiry_preserves_completion_attempt_and_submission(): void {
+        global $DB, $CFG;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config("enablecompletion", 1);
+        require_once($CFG->libdir . "/completionlib.php");
+        $course = $this->getDataGenerator()->create_course(["enablecompletion" => 1]);
+        [$company, $catalog, $a, $b, $lot] = $this->fixture(true, 2, $course);
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $page = $this->getDataGenerator()->create_module("page",
+            ["course" => $course->id, "completion" => COMPLETION_TRACKING_MANUAL]);
+        $quizgenerator = $this->getDataGenerator()->get_plugin_generator("mod_quiz");
+        $quiz = $quizgenerator->create_instance(["course" => $course->id]);
+        $questiongenerator = $this->getDataGenerator()->get_plugin_generator("core_question");
+        $category = $questiongenerator->create_question_category();
+        $question = $questiongenerator->create_question("shortanswer", null, ["category" => $category->id]);
+        quiz_add_quiz_question($question->id, $quiz, 1);
+        $assigngenerator = $this->getDataGenerator()->get_plugin_generator("mod_assign");
+        $assignment = $assigngenerator->create_instance(["course" => $course->id, "submissiondrafts" => 0,
+            "assignsubmission_onlinetext_enabled" => 1, "assignsubmission_file_enabled" => 0]);
+        $this->setUser($userid);
+        $completion = new \completion_info(get_course($course->id));
+        $completion->update_state(get_fast_modinfo($course->id)->get_cm($page->cmid), COMPLETION_COMPLETE, $userid);
+        $attempt = $quizgenerator->create_attempt($quiz->id, $userid);
+        $quizgenerator->submit_responses($attempt->id, [1 => "frog"], false, true);
+        $assigngenerator->create_submission(["cmid" => $assignment->cmid, "userid" => $userid,
+            "onlinetext" => "Synthetic academic submission."]);
+        $this->setAdminUser();
+        $coursecompletion = new \completion_completion(["course" => $course->id, "userid" => $userid]);
+        $coursecompletion->mark_complete();
+        $conditions = ["userid" => $userid];
+        $records = [
+            "course_modules_completion" => $DB->get_record("course_modules_completion",
+                $conditions + ["coursemoduleid" => $page->cmid], "*", MUST_EXIST),
+            "course_completions" => $DB->get_record("course_completions",
+                $conditions + ["course" => $course->id], "*", MUST_EXIST),
+            "quiz_attempts" => $DB->get_record("quiz_attempts", ["id" => $attempt->id], "*", MUST_EXIST),
+            "assign_submission" => $DB->get_record("assign_submission",
+                $conditions + ["assignment" => $assignment->id], "*", MUST_EXIST),
+        ];
+        $text = $DB->get_record("assignsubmission_onlinetext", ["submission" => $records["assign_submission"]->id],
+            "*", MUST_EXIST);
+        $this->assertEquals(COMPLETION_COMPLETE, $records["course_modules_completion"]->completionstate);
+        $this->assertGreaterThan(0, $records["course_completions"]->timecompleted);
+        $this->assertSame("finished", $records["quiz_attempts"]->state);
+        $this->assertSame("submitted", $records["assign_submission"]->status);
+        $this->assertStringContainsString("Synthetic academic submission.", $text->onlinetext);
+        $steps = $DB->get_records_sql("SELECT s.* FROM {question_attempt_steps} s JOIN {question_attempts} qa
+            ON qa.id = s.questionattemptid WHERE qa.questionusageid = :usage ORDER BY s.id",
+            ["usage" => $attempt->uniqueid]);
+        $this->assertNotEmpty($steps);
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("suspended", $writer->reconcile((int)$binding->id));
+        $this->assertFalse(is_enrolled(\context_course::instance($course->id), $userid, "", true));
+        foreach ($records as $table => $record) {
+            $this->assertEquals($record, $DB->get_record($table, ["id" => $record->id], "*", MUST_EXIST));
+        }
+        $this->assertEquals($text, $DB->get_record("assignsubmission_onlinetext", ["id" => $text->id]));
+        $this->assertEquals($steps, $DB->get_records_sql(
+            "SELECT s.* FROM {question_attempt_steps} s JOIN {question_attempts} qa
+                ON qa.id = s.questionattemptid WHERE qa.questionusageid = :usage ORDER BY s.id",
+            ["usage" => $attempt->uniqueid]));
+    }
+
+    /**
+     * An exception after a real write rolls back native records, allocations and audit.
+     */
+    public function test_rollback_after_suspension_write(): void {
+        global $DB;
+        $this->preventResetByRollback();
+        [$company, $catalog, $a] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $native = $DB->get_record("user_enrolments", ["id" => $binding->ueid], "*", MUST_EXIST);
+        $allocation = $DB->get_record("koperedashboard_corp_alloc", ["id" => $binding->allocid], "*", MUST_EXIST);
+        $groupid = $DB->get_field("koperedashboard_corp_class", "groupid", ["id" => $a], MUST_EXIST);
+        $group = $DB->get_record("groups_members", ["groupid" => $groupid, "userid" => $userid], "*", MUST_EXIST);
+        $roles = $DB->get_records("role_assignments", ["userid" => $userid], "id ASC");
+        $ledger = $DB->count_records("koperedashboard_corp_ledger");
+        $audit = $DB->count_records("local_kopere_dashboard_audit");
+        $preview = $service->plan($company, $catalog, 0, [$userid], "suspend");
+        $failure = new \RuntimeException("Synthetic rollback after native writes");
+        try {
+            (new member_service())->locked(function() use ($preview, $binding, $failure, $DB) {
+                (new \koperedashboard_corporate\service\enrolment_writer())->apply($preview, $preview["items"][0]);
+                $this->assertEquals(ENROL_USER_SUSPENDED,
+                    $DB->get_field("user_enrolments", "status", ["id" => $binding->ueid]));
+                throw $failure;
+            });
+            $this->fail("Expected rollback.");
+        } catch (\RuntimeException $exception) {
+            $this->assertSame($failure, $exception);
+        }
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+        $this->assertEquals($native, $DB->get_record("user_enrolments", ["id" => $native->id]));
+        $this->assertEquals($allocation, $DB->get_record("koperedashboard_corp_alloc", ["id" => $allocation->id]));
+        $this->assertEquals($group, $DB->get_record("groups_members", ["id" => $group->id]));
+        $this->assertEquals($roles, $DB->get_records("role_assignments", ["userid" => $userid], "id ASC"));
+        $this->assertSame($ledger, $DB->count_records("koperedashboard_corp_ledger"));
+        $this->assertSame($audit, $DB->count_records("local_kopere_dashboard_audit"));
+    }
+
+    /**
+     * A suspended global account is never reactivated by a reconciliation sweep.
+     */
+    public function test_global_suspension_prevents_enrolment(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$userid], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $userid], "*", MUST_EXIST);
+        $DB->set_field("user", "suspended", 1, ["id" => $userid]);
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        $this->assertSame("restricted", (new enrolment_consistency())->inspect($company, $catalog, $userid));
+        $writer = new \koperedashboard_corporate\service\enrolment_writer();
+        $this->assertSame("restricted", $writer->reconcile((int)$binding->id));
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+        $this->assertEquals(1, $DB->get_field("user", "suspended", ["id" => $userid]));
+        $this->expectException(\moodle_exception::class);
+        $service->plan($company, $catalog, $a, [$userid], "enrol");
+    }
+
+    /**
+     * A user without management permissions cannot inspect or confirm a captured preview.
+     */
+    public function test_confirmation_rechecks_actor_permissions(): void {
+        global $DB;
+        $this->preventResetByRollback();
+        [$company, $catalog, $a] = $this->fixture();
+        $userid = $this->member($company);
+        $service = new enrolment_service();
+        $preview = $service->plan($company, $catalog, $a, [$userid], "enrol");
+        $this->setUser($userid);
+        try {
+            (new enrolment_consistency())->inspect($company, $catalog, $userid);
+            $this->fail("Expected inspection access denial.");
+        } catch (\moodle_exception $exception) {
+            $this->assertSame("accessdenied", $exception->errorcode);
+        }
+        try {
+            $service->confirm($preview);
+            $this->fail("Expected confirmation access denial.");
+        } catch (\moodle_exception $exception) {
+            $this->assertSame("accessdenied", $exception->errorcode);
+        }
+        $this->assertEquals(0, $DB->count_records("koperedashboard_corp_enrol"));
+        $this->assertEquals(0, $DB->count_records("koperedashboard_corp_alloc"));
+    }
+
+    /**
+     * A conflicting first binding cannot prevent reconciliation of a later intact binding.
+     */
+    public function test_reconciliation_continues_after_conflict(): void {
+        global $DB;
+        [$company, $catalog, $a, $b, $lot] = $this->fixture();
+        $first = $this->member($company);
+        $second = $this->member($company);
+        $service = new enrolment_service();
+        $service->confirm($service->plan($company, $catalog, $a, [$first, $second], "enrol"));
+        $binding = $DB->get_record("koperedashboard_corp_enrol", ["userid" => $first], "*", MUST_EXIST);
+        $mapping = $DB->get_record("koperedashboard_corp_enrolinst", ["id" => $binding->instanceid], "*", MUST_EXIST);
+        $instance = $DB->get_record("enrol", ["id" => $mapping->enrolid], "*", MUST_EXIST);
+        enrol_get_plugin("self")->update_user_enrol($instance, $first, ENROL_USER_SUSPENDED);
+        $DB->set_field("koperedashboard_corp_license", "validuntil", time() - 1, ["id" => $lot]);
+        $task = new \koperedashboard_corporate\task\reconcile_enrolments();
+        $result = $task->process_page(0);
+        $this->assertSame(["cursor" => 0, "counts" => ["conflict" => 1, "suspended" => 1]], $result);
+        $this->assertEquals($binding, $DB->get_record("koperedashboard_corp_enrol", ["id" => $binding->id]));
+        $this->assertEquals(0, $DB->get_field("koperedashboard_corp_enrol", "status", ["userid" => $second]));
+        $this->assertSame(["cursor" => 0, "counts" => ["conflict" => 1, "ok" => 1]], $task->process_page(0));
+    }
 }

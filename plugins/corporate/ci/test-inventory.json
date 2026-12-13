@@ -6,7 +6,7 @@
   "company_access_test": 3,
   "company_service_test": 3,
   "dashboard_service_test": 4,
-  "enrolment_service_test": 15,
+  "enrolment_service_test": 22,
   "import_service_test": 2,
   "invite_service_test": 1,
   "license_service_test": 5,
