@@ -80,7 +80,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: EduardoKrausME/moodle-plugin-validate
-          ref: be4bd3b68b75c26de8cfd6381ad9fea66aa517af
+          ref: 1f7effefa3ff2140493d575b180a6251da5ad5a5
           path: validator
           persist-credentials: false
       - name: Prepare Moodle and dependencies
