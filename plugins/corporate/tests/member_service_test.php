@@ -126,4 +126,37 @@ final class member_service_test extends advanced_testcase {
         $this->assertTrue($DB->record_exists("cohort_members", ["cohortid" => $external->id, "userid" => $user->id]));
     }
 
+
+    /**
+     * A damaged cohort association must not reveal another company's membership counts.
+     */
+    public function test_differences_reject_foreign_cohort_counts(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $a = $this->company("A");
+        $b = $this->company("B");
+        $first = $this->getDataGenerator()->create_user();
+        $second = $this->getDataGenerator()->create_user();
+        $service = new member_service();
+        $service->set_active($a, (int)$first->id, true);
+        $service->set_active($b, (int)$second->id, true);
+        $cohort = $DB->get_field("koperedashboard_corp_company", "cohortid", ["id" => $b], MUST_EXIST);
+        $this->assertSame(["missing" => 0, "extra" => 0, "broken" => false], $service->differences($a));
+        $DB->set_field("koperedashboard_corp_company", "cohortid", $cohort, ["id" => $a]);
+        $actor = $this->getDataGenerator()->create_user();
+        $role = $this->getDataGenerator()->create_role();
+        $context = \context_system::instance();
+        foreach ([\koperedashboard_corporate\access\company_access::VIEW,
+                \koperedashboard_corporate\access\company_access::MANAGE_USERS] as $capability) {
+            assign_capability($capability, CAP_ALLOW, $role, $context->id);
+        }
+        role_assign($role, $actor->id, $context->id);
+        (new \koperedashboard_corporate\service\manager_service())->save($a, (int)$actor->id, ["view", "manageusers"]);
+        $this->setUser($actor);
+        $this->assertSame(["missing" => 0, "extra" => 0, "broken" => true], $service->differences($a));
+        $this->assertTrue($DB->record_exists("cohort_members", ["cohortid" => $cohort, "userid" => $second->id]));
+        $this->expectException(\moodle_exception::class);
+        $service->differences($b);
+    }
 }

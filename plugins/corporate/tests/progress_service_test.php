@@ -248,4 +248,46 @@ final class progress_service_test extends advanced_testcase {
         $this->assertFalse(\koperedashboard_corporate\service\inactivity::is_due(0, 0, $now, 30));
         $this->assertFalse(\koperedashboard_corporate\service\inactivity::is_due($now, 10 * DAYSECS, $now, 30));
     }
+
+    /**
+     * Stale or manipulated course metadata cannot broaden native separate-group scope.
+     */
+    public function test_class_scope_uses_authorized_course_metadata(): void {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . "/group/lib.php");
+        [$company, $catalog, $class, $course] = $this->fixture();
+        $DB->set_field("course", "groupmode", SEPARATEGROUPS, ["id" => $course->id]);
+        rebuild_course_cache($course->id, true);
+        $actor = $this->getDataGenerator()->create_user();
+        $role = $this->getDataGenerator()->create_role();
+        $context = \context_system::instance();
+        foreach ([company_access::VIEW, company_access::VIEW_PROGRESS, "moodle/course:viewparticipants",
+                "moodle/user:viewdetails", "report/progress:view"] as $capability) {
+            assign_capability($capability, CAP_ALLOW, $role, $context->id);
+        }
+        assign_capability("moodle/site:accessallgroups", CAP_PROHIBIT, $role, $context->id);
+        role_assign($role, $actor->id, $context->id);
+        $this->getDataGenerator()->enrol_user($actor->id, $course->id);
+        foreach (["view", "viewprogress"] as $permission) {
+            $DB->insert_record("koperedashboard_corp_grant", (object)[
+                "companyid" => $company, "userid" => $actor->id, "permission" => $permission,
+                "status" => 1, "timecreated" => time(), "timemodified" => time(),
+            ]);
+        }
+        $this->setUser($actor);
+        $repo = new progress_repository();
+        $authorized = $repo->course($company, $catalog);
+        $this->assertEquals(SEPARATEGROUPS, $authorized->groupmode);
+        $this->assertFalse(has_capability("moodle/site:accessallgroups", \context_course::instance($course->id)));
+        $this->assertSame([], $repo->classes($company, $catalog, $authorized));
+        $stale = clone $authorized;
+        $stale->groupmode = NOGROUPS;
+        $stale->defaultgroupingid = 0;
+        $this->assertSame([], $repo->classes($company, $catalog, $stale));
+        $groupid = $DB->get_field("koperedashboard_corp_class", "groupid", ["id" => $class], MUST_EXIST);
+        $this->setAdminUser();
+        groups_add_member($groupid, $actor->id);
+        $this->setUser($actor);
+        $this->assertArrayHasKey($class, $repo->classes($company, $catalog, $stale));
+    }
 }

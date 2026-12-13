@@ -130,6 +130,8 @@ final class progress_repository {
         if ((int)$authorized->id !== (int)$course->id) {
             throw new moodle_exception("accessdenied", "koperedashboard_corporate");
         }
+        // Use freshly authorized native metadata, not caller-supplied group settings.
+        $course = $authorized;
         $context = context_course::instance($course->id);
         $all = has_capability("moodle/site:accessallgroups", $context);
         $separate = !$all && (int)$course->groupmode === SEPARATEGROUPS;

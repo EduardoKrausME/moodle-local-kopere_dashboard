@@ -232,6 +232,14 @@ final class member_service {
         (new company_access())->require_permission($companyid, "manageusers");
         $company = $DB->get_record("koperedashboard_corp_company", ["id" => $companyid], "*", MUST_EXIST);
         $cohortid = (int)$company->cohortid;
+        // A damaged association must not expose counts from another company's cohort.
+        $broken = $cohortid && !$DB->record_exists("cohort", [
+            "id" => $cohortid, "component" => "koperedashboard_corporate",
+            "contextid" => context_system::instance()->id, "idnumber" => "corporate-" . $companyid,
+        ]);
+        if ($broken) {
+            return ["missing" => 0, "extra" => 0, "broken" => true];
+        }
         $missing = $DB->get_fieldset_sql("SELECT m.userid FROM {koperedashboard_corp_member} m
             JOIN {user} u ON u.id = m.userid WHERE m.companyid = :companyid AND m.status = 1
             AND u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1 AND NOT EXISTS (SELECT 1 FROM {cohort_members} cm
@@ -240,11 +248,7 @@ final class member_service {
             WHERE cm.cohortid = :cohortid AND NOT EXISTS (SELECT 1 FROM {koperedashboard_corp_member} m
             WHERE m.companyid = :companyid AND m.userid = cm.userid AND m.status = 1)",
             ["cohortid" => $cohortid, "companyid" => $companyid]) : [];
-        return ["missing" => count($missing), "extra" => count($extra),
-            "broken" => $cohortid && !$DB->record_exists("cohort", [
-                "id" => $cohortid, "component" => "koperedashboard_corporate",
-                "contextid" => context_system::instance()->id, "idnumber" => "corporate-" . $companyid,
-            ])];
+        return ["missing" => count($missing), "extra" => count($extra), "broken" => false];
     }
 
     /**
