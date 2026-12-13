@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,14 +12,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Lang file
+ * Lang file.
  *
- * @package   local_kopere_dashboard
- * @copyright 2026 Eduardo Kraus {@link https://eduardokraus.com}
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @package    local_kopere_dashboard
+ * @copyright  2026 Eduardo Kraus {@link https://eduardokraus.com}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die;
@@ -139,6 +139,11 @@ $string['pluginstatus_activate'] = 'Ativar';
 $string['pluginstatus_active'] = 'Ativo';
 $string['pluginstatus_deactivate'] = 'Desativar';
 $string['pluginstatus_inactive'] = 'Inativo';
+$string['profile_enrol_active'] = 'Ativa';
+$string['profile_enrol_expires'] = 'Expira em';
+$string['profile_enrol_inactive'] = 'Inativa';
+$string['profile_enrol_notexpires'] = 'Sem data de expiração';
+$string['profile_notenrol'] = 'O usuário não está matriculado em nenhum curso.';
 $string['reports'] = 'Relatórios';
 $string['reports_export'] = 'Exportar';
 $string['saved_successfully'] = 'Salvo com sucesso';
